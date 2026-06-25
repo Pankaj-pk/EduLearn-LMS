@@ -10,6 +10,11 @@ use App\Models\SubscriptionPlan;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\AppNotification;
+use App\Models\Coupon;
+use App\Models\CouponUsage;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\SubscriptionActivatedMail;
+use Illuminate\Support\Facades\Log;
 
 class StripeCheckoutController extends Controller
 {
@@ -20,12 +25,25 @@ class StripeCheckoutController extends Controller
         $user = auth()->user();
         $plan = SubscriptionPlan::findOrFail($request->plan_id);
         
-        //Stripe::setApiKey(env('STRIPE_SECRET'));
-       \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
+        // Calculate discount if coupon applied
+        $discountAmount = 0;
+        $finalAmount = $plan->price;
+        
+        if ($request->coupon_code) {
+            $coupon = Coupon::where('code', strtoupper($request->coupon_code))->first();
+            if ($coupon && $coupon->isValid($user, $plan->id, 'subscription')) {
+                $discountAmount = $coupon->calculateDiscount($plan->price);
+                $finalAmount = $plan->price - $discountAmount;
+                
+                // Store in session for success handler
+                session(['applied_coupon_id' => $coupon->id, 'applied_coupon_discount' => $discountAmount]);
+            }
+        }
+        
+        \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
 
-        // Determine interval for Stripe recurring
         if ($plan->duration_days == 0) {
-            $interval = 'year'; // lifetime treated as yearly for simplicity
+            $interval = 'year';
         } elseif ($plan->duration_days <= 31) {
             $interval = 'month';
         } else {
@@ -39,7 +57,7 @@ class StripeCheckoutController extends Controller
                 'price_data' => [
                     'currency' => 'inr',
                     'product_data' => ['name' => $plan->name . ' Plan'],
-                    'unit_amount' => $plan->price * 100,
+                    'unit_amount' => (int)($finalAmount * 100), // Use discounted amount
                     'recurring' => ['interval' => $interval],
                 ],
                 'quantity' => 1,
@@ -47,7 +65,7 @@ class StripeCheckoutController extends Controller
             'mode' => 'subscription',
             'success_url' => route('student.subscription.success') . '?session_id={CHECKOUT_SESSION_ID}&plan_id=' . $plan->id,
             'cancel_url' => route('student.subscription.index'),
-            'metadata' => ['user_id' => $user->id, 'plan_id' => $plan->id],
+            'metadata' => ['user_id' => $user->id, 'plan_id' => $plan->id, 'discount_amount' => $discountAmount],
         ]);
         
         return redirect($checkout->url, 303);
@@ -71,6 +89,10 @@ class StripeCheckoutController extends Controller
             $session = Session::retrieve($sessionId);
             
             if ($session->payment_status === 'paid') {
+                // Get discount amount from session or metadata
+                $discountAmount = $session->metadata->discount_amount ?? 0;
+                $finalAmount = $plan->price - $discountAmount;
+                
                 // Deactivate old subscriptions
                 $user->subscriptions()->update(['is_active' => false]);
                 
@@ -80,7 +102,7 @@ class StripeCheckoutController extends Controller
                     'user_id' => $user->id,
                     'type' => 'subscription',
                     'item_id' => $plan->id,
-                    'amount' => $plan->price,
+                    'amount' => $finalAmount,
                     'status' => 'completed',
                     'invoice_no' => $inv,
                     'gateway' => 'stripe',
@@ -97,12 +119,29 @@ class StripeCheckoutController extends Controller
                     'is_active' => true,
                 ]);
                 
+                // Record coupon usage if applicable
+                if (session('applied_coupon_id') && $discountAmount > 0) {
+                    CouponUsage::create([
+                        'coupon_id' => session('applied_coupon_id'),
+                        'user_id' => $user->id,
+                        'payment_id' => $payment->id,
+                        'discount_amount' => $discountAmount,
+                    ]);
+                    session()->forget(['applied_coupon_id', 'applied_coupon_discount']);
+                }
+                
                 AppNotification::create([
                     'user_id' => $user->id,
                     'title' => 'Subscription Activated! 🎉',
-                    'message' => "Your {$plan->name} plan is now active.",
+                    'message' => "Your {$plan->name} plan is now active." . ($discountAmount > 0 ? " You saved ₹" . number_format($discountAmount, 0) : ""),
                     'type' => 'success'
                 ]);
+                
+                try {
+                    Mail::to($user->email)->send(new SubscriptionActivatedMail($user, $plan));
+                } catch (\Exception $e) {
+                    Log::error('Activation email failed: ' . $e->getMessage());
+                }
                 
                 return redirect()->route('student.subscription.index')->with('success', 'Subscription activated successfully!');
             } else {

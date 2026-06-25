@@ -2,6 +2,8 @@
 @section('title','Home')
 @section('content')
 
+{{-- Coupon Popup --}}
+@include('components.coupon-popup')
 {{-- Hero --}}
 <section class="hero-section">
   <div class="container-pub">

@@ -6,10 +6,40 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class CourseController extends Controller {
-    public function index() {
-        $courses = Course::where('user_id',auth()->id())->withCount('enrollments')->with('category')->latest()->paginate(12);
-        return view('instructor.courses.index',compact('courses'));
+public function index(Request $request)
+{
+    $query = Course::where('user_id', auth()->id())
+        ->withCount('enrollments')
+        ->with('category')
+        ->latest();
+    
+    // Search filter
+    if ($request->filled('search')) {
+        $query->where('title', 'like', '%' . $request->search . '%');
     }
+    
+    // Category filter
+    if ($request->filled('category') && $request->category != '') {
+        $query->where('category_id', $request->category);
+    }
+    
+    // Level filter
+    if ($request->filled('level') && $request->level != '') {
+        $query->where('level', $request->level);
+    }
+    
+    // Status filter
+    if ($request->filled('status') && $request->status != '') {
+        $query->where('status', $request->status);
+    }
+    
+    $courses = $query->paginate(6);
+    
+    // Get categories for filter dropdown
+    $categories = Category::where('is_active', true)->get();
+    
+    return view('instructor.courses.index', compact('courses', 'categories'));
+}
     public function create() {
         $categories = Category::where('is_active',true)->get();
         return view('instructor.courses.create',compact('categories'));

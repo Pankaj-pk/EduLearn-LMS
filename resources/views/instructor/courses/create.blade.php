@@ -1,6 +1,6 @@
 @extends('layouts.instructor')
 @section('title','Add New Course')
-@section('content')
+@section('content') 
 <div class="page-content">
   <form method="POST" action="{{ route('instructor.courses.store') }}" enctype="multipart/form-data">
     @csrf

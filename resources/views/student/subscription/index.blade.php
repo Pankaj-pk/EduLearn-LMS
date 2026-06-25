@@ -3,14 +3,22 @@
 @section('content')
 <div class="page-content">
   @if($current)
-    <div class="alert alert-success mb-4">
-      <i class="fas fa-crown"></i>
+    <div class="alert alert-success mb-4 d-flex justify-content-between align-items-center">
       <div>
+        <i class="fas fa-crown"></i>
         <strong>You have an active {{ $current->plan->name }} subscription!</strong>
         <div style="font-size:13px">
           {{ $current->expires_at ? 'Expires: '.$current->expires_at->format('F d, Y') : 'Lifetime access – never expires!' }}
         </div>
       </div>
+      @if($current->plan->slug != 'free')
+      <form action="{{ route('student.subscription.cancel') }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your subscription? You will lose access to paid courses after cancellation.')">
+        @csrf
+        <button type="submit" class="btn btn-danger btn-sm">
+          <i class="fas fa-times-circle"></i> Cancel Subscription
+        </button>
+      </form>
+      @endif
     </div>
   @endif
 

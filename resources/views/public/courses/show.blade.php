@@ -160,18 +160,51 @@
         <div class="card" style="box-shadow:var(--shadow-lg)">
           <img src="{{ $course->thumbnail_url }}" onerror="this.src='{{ asset('assets/images/course-placeholder.svg') }}'" style="width:100%;height:200px;object-fit:cover">
           <div class="card-body">
+            
+            {{-- ==================== PRICE SECTION ==================== --}}
             <div style="margin-bottom:16px">
               @if($course->is_free)
                 <div style="font-size:2rem;font-weight:900;color:var(--success)">FREE</div>
-              @elseif($course->discount_price > 0)
-                <div style="font-size:2rem;font-weight:900;color:var(--primary)">₹{{ number_format($course->discount_price,0) }}</div>
-                <div style="font-size:1rem;color:var(--gray-2);text-decoration:line-through">₹{{ number_format($course->price,0) }}</div>
-                <span class="badge badge-danger">{{ round((1-$course->discount_price/$course->price)*100) }}% OFF</span>
               @else
-                <div style="font-size:2rem;font-weight:900;color:var(--primary)">₹{{ number_format($course->price,0) }}</div>
+                {{-- Individual Price --}}
+                <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+                  @if($course->discount_price > 0)
+                    <div style="font-size:2rem;font-weight:900;color:var(--primary)">₹{{ number_format($course->discount_price,0) }}</div>
+                    <div style="font-size:1rem;color:var(--gray-2);text-decoration:line-through">₹{{ number_format($course->price,0) }}</div>
+                    <span class="badge badge-danger">{{ round((1-$course->discount_price/$course->price)*100) }}% OFF</span>
+                  @else
+                    <div style="font-size:2rem;font-weight:900;color:var(--primary)">₹{{ number_format($course->price,0) }}</div>
+                  @endif
+                </div>
+                
+                {{-- Subscription Option --}}
+                @php
+                  $cheapestPlan = \App\Models\SubscriptionPlan::where('is_active', true)
+                      ->where('price', '>', 0)
+                      ->orderBy('price')
+                      ->first();
+                @endphp
+                @if($cheapestPlan)
+                  <div style="margin-top:10px;padding:12px;background:var(--primary-light);border-radius:12px;border:1px solid rgba(108,62,244,0.2)">
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dark)">
+                      <i class="fas fa-crown" style="color:var(--primary)"></i>
+                      <span>Or get with <strong>Subscription</strong></span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap">
+                      <span style="font-size:1.2rem;font-weight:700;color:var(--primary)">
+                        ₹{{ number_format($cheapestPlan->price,0) }}
+                      </span>
+                      <span style="font-size:12px;color:var(--gray)">/ {{ $cheapestPlan->duration_label }}</span>
+                      @if($course->price > $cheapestPlan->price)
+                        <span class="badge bg-success" style="font-size:10px">Save up to {{ round((1 - $cheapestPlan->price / $course->price) * 100) }}%</span>
+                      @endif
+                    </div>
+                  </div>
+                @endif
               @endif
             </div>
 
+            {{-- ==================== ENROLL BUTTONS ==================== --}}
             @if($isEnrolled)
               @php $firstLesson = $course->lessons()->where('is_published',true)->orderBy('section_id')->orderBy('order_no')->first() @endphp
               @if($firstLesson)
@@ -179,26 +212,55 @@
               @else
                 <a href="{{ route('student.courses.index') }}" class="btn btn-success btn-lg btn-block mb-2"><i class="fas fa-book"></i> Go to My Courses</a>
               @endif
+
             @elseif(!auth()->check())
+              {{-- Guest user --}}
               <a href="{{ route('login') }}" class="btn btn-primary btn-lg btn-block mb-2"><i class="fas fa-sign-in-alt"></i> Login to Enroll</a>
+              <a href="{{ route('register') }}" class="btn btn-outline-primary btn-block mb-2" style="font-size:13px">
+                <i class="fas fa-user-plus"></i> Create Free Account
+              </a>
+
             @else
-              {{-- For logged-in users, check if they can enroll based on plan --}}
+              {{-- Logged in user --}}
               @php
                 $user = auth()->user();
                 $canEnroll = $user->canEnrollInCourse($course);
+                $hasSubscription = $user->activeSubscription();
               @endphp
-              @if($canEnroll)
-            <form method="POST" action="{{ route('student.enroll.subscription', $course->id) }}">
-                @csrf
-                <button type="submit" class="btn btn-primary btn-lg btn-block mb-2"><i class="fas fa-graduation-cap"></i> Enroll with Subscription</button>
-            </form>
+
+              @if($course->is_free)
+                {{-- Free course --}}
+                <form method="POST" action="{{ route('student.enroll.subscription', $course->id) }}">
+                  @csrf
+                  <button type="submit" class="btn btn-success btn-lg btn-block mb-2">
+                    <i class="fas fa-graduation-cap"></i> Enroll Now – Free
+                  </button>
+                </form>
+
+              @elseif($hasSubscription)
+                {{-- User has subscription, can enroll --}}
+                <form method="POST" action="{{ route('student.enroll.subscription', $course->id) }}">
+                  @csrf
+                  <button type="submit" class="btn btn-primary btn-lg btn-block mb-2">
+                    <i class="fas fa-graduation-cap"></i> Enroll with Subscription
+                  </button>
+                </form>
+                <small class="text-muted d-block text-center mb-2" style="font-size:12px;">
+                  <i class="fas fa-check-circle text-success"></i> Included in your {{ $hasSubscription->plan->name }} plan
+                </small>
+
               @else
-                <button class="btn btn-secondary btn-lg btn-block mb-2" onclick="showUpgradeModal()">
-                  <i class="fas fa-lock"></i> Upgrade to Enroll
+                {{-- Paid course, no subscription --}}
+                <button class="btn btn-primary btn-lg btn-block mb-2" onclick="openBuyModal()">
+                  <i class="fas fa-shopping-cart"></i> Buy Now – ₹{{ number_format($course->effective_price,0) }}
                 </button>
+                <a href="{{ route('student.subscription.index') }}" class="btn btn-outline-primary btn-block mb-2" style="font-size:13px">
+                  <i class="fas fa-crown me-1"></i> Subscribe & Save
+                </a>
               @endif
             @endif
 
+            {{-- ==================== FEATURES LIST ==================== --}}
             <div style="margin-top:12px">
               @foreach(['30-day money-back guarantee','Full lifetime access','Certificate of completion','Mobile & desktop access'] as $f)
               <div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-5)">
@@ -213,13 +275,26 @@
   </div>
 </div>
 
-{{-- Buy Modal (existing) --}}
+{{-- Buy Modal --}}
 @auth
 <div id="buyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1100;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:var(--radius-xl);padding:32px;width:100%;max-width:440px;margin:20px">
     <h4 style="margin-bottom:4px">Complete Purchase</h4>
     <p style="color:var(--gray);font-size:13px;margin-bottom:20px">{{ $course->title }}</p>
     <div style="font-size:1.8rem;font-weight:900;color:var(--primary);margin-bottom:20px">₹{{ number_format($course->effective_price,0) }}</div>
+    
+    {{-- Coupon Input in Modal --}}
+    <div class="mb-3">
+      <label class="form-label" style="font-size:13px">Have a coupon?</label>
+      <div class="input-group">
+        <input type="text" id="modalCouponCode" class="form-control" placeholder="Enter coupon code" style="border-radius:8px 0 0 8px;">
+        <button type="button" id="modalApplyCoupon" class="btn btn-outline-primary" style="border-radius:0 8px 8px 0;">
+          Apply
+        </button>
+      </div>
+      <div id="modalCouponMessage" class="mt-1 small"></div>
+    </div>
+
     <form id="buyCourseForm">
       <input type="hidden" name="course_id" value="{{ $course->id }}">
       <div style="background:var(--gray-6);padding:16px;border-radius:var(--radius-sm);margin-bottom:16px;font-size:13px;color:var(--gray)">
@@ -228,10 +303,99 @@
       <button type="submit" class="btn btn-primary btn-block btn-lg mb-2">
         <i class="fas fa-lock"></i> Complete Purchase
       </button>
-      <button type="button" onclick="document.getElementById('buyModal').style.display='none'" class="btn btn-light btn-block">Cancel</button>
+      <button type="button" onclick="closeBuyModal()" class="btn btn-light btn-block">Cancel</button>
     </form>
   </div>
 </div>
+
+<script>
+function openBuyModal() {
+  document.getElementById('buyModal').style.display = 'flex';
+}
+function closeBuyModal() {
+  document.getElementById('buyModal').style.display = 'none';
+}
+
+// Modal Coupon Apply
+document.getElementById('modalApplyCoupon')?.addEventListener('click', function() {
+  const code = document.getElementById('modalCouponCode').value.trim();
+  const msgDiv = document.getElementById('modalCouponMessage');
+  if (!code) {
+    msgDiv.innerHTML = '<span class="text-danger">Please enter a coupon code</span>';
+    return;
+  }
+  
+  // AJAX coupon apply logic
+  fetch('{{ route("coupon.apply") }}', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': '{{ csrf_token() }}'
+    },
+    body: JSON.stringify({ code: code, applies_to: 'course', item_id: {{ $course->id }} })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      msgDiv.innerHTML = '<span class="text-success">' + data.message + '</span>';
+      // Update price dynamically
+      const priceElement = document.querySelector('#buyModal .price-amount');
+      if (priceElement && data.discounted_price) {
+        priceElement.textContent = '₹' + data.discounted_price;
+      }
+    } else {
+      msgDiv.innerHTML = '<span class="text-danger">' + data.message + '</span>';
+    }
+  })
+  .catch(error => {
+    msgDiv.innerHTML = '<span class="text-danger">Failed to apply coupon. Please try again.</span>';
+  });
+});
+
+// Buy Course Form Submit
+document.getElementById('buyCourseForm')?.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const form = this;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+  submitBtn.disabled = true;
+  
+  const formData = new FormData(form);
+  const couponCode = document.getElementById('modalCouponCode')?.value || '';
+  if (couponCode) {
+    formData.append('coupon_code', couponCode);
+  }
+  
+  fetch('{{ route("student.payment.course") }}', {
+    method: 'POST',
+    headers: {
+      'X-CSRF-TOKEN': '{{ csrf_token() }}'
+    },
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      if (data.redirect) {
+        window.location.href = data.redirect;
+      } else {
+        location.reload();
+      }
+    } else {
+      alert(data.message || 'Purchase failed. Please try again.');
+      submitBtn.innerHTML = originalText;
+      submitBtn.disabled = false;
+    }
+  })
+  .catch(error => {
+    alert('Something went wrong. Please try again.');
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+  });
+});
+</script>
 @endauth
 
 {{-- Upgrade Modal --}}
@@ -295,6 +459,13 @@
         highlightStars(rating);
       });
     });
+  });
+
+  // Close modal on outside click
+  document.getElementById('buyModal')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeBuyModal();
+    }
   });
 </script>
 

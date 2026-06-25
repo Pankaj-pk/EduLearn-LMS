@@ -7,7 +7,7 @@
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#curriculum" style="font-weight:600"><i class="fas fa-list me-1"></i>Curriculum</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#quizzes" style="font-weight:600"><i class="fas fa-question-circle me-1"></i>Quizzes</a></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content"> 
     {{-- Info Tab --}}
     <div class="tab-pane fade show active" id="info">
       <form method="POST" action="{{ route('instructor.courses.update',$course->id) }}" enctype="multipart/form-data">

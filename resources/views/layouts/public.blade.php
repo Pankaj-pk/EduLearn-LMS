@@ -8,6 +8,87 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+
+<style>
+    /* ===== MOBILE MENU STYLES ===== */
+    .mobile-menu-toggle {
+        display: none;
+        background: none;
+        border: none;
+        color: #fff;
+        font-size: 28px;
+        cursor: pointer;
+        padding: 5px 10px;
+        border-radius: 8px;
+        transition: 0.3s;
+    }
+    .mobile-menu-toggle:hover {
+        background: rgba(255,255,255,0.1);
+    }
+    
+    @media (max-width: 991px) {
+        .mobile-menu-toggle {
+            display: block;
+        }
+        
+        .pub-nav-links {
+            display: none !important;
+            flex-direction: column;
+            width: 100%;
+            padding: 15px 0;
+            gap: 8px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 10px;
+        }
+        .pub-nav-links.open {
+            display: flex !important;
+        }
+        .pub-nav-links a {
+            padding: 10px 0;
+            font-size: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .pub-nav-links a:last-child {
+            border-bottom: none;
+        }
+        
+        .pub-nav-actions {
+            display: none !important;
+            flex-direction: column;
+            width: 100%;
+            gap: 8px;
+            padding: 10px 0;
+        }
+        .pub-nav-actions.open {
+            display: flex !important;
+        }
+        .pub-nav-actions .btn {
+            width: 100%;
+            text-align: center;
+        }
+        .pub-nav-actions .text-white {
+            text-align: center;
+        }
+        
+        /* Hide desktop user name on mobile */
+        .pub-nav-actions .text-white {
+            display: block;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .pub-nav .nav-inner {
+            padding: 0 12px;
+        }
+        .pub-nav-logo span {
+            font-size: 1rem;
+        }
+        .mobile-menu-toggle {
+            font-size: 24px;
+        }
+    }
+</style>
+
 @stack('styles')
 </head>
 <body style="background:#fff">
@@ -19,30 +100,35 @@
       <div class="l-icon"><i class="fas fa-graduation-cap"></i></div>
       <span>Edu<em>Learn</em></span>
     </a>
-    <div class="pub-nav-links">
+
+    {{-- Mobile Hamburger Button --}}
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Toggle menu">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="pub-nav-links" id="navLinks">
       <a href="{{ route('courses.index') }}" class="{{ request()->routeIs('courses.*') ? 'active' : '' }}">Courses</a>
       <a href="{{ route('features') }}" class="{{ request()->routeIs('features') ? 'active' : '' }}">Features</a>
       <a href="{{ route('pricing') }}" class="{{ request()->routeIs('pricing') ? 'active' : '' }}">Pricing</a>
       <a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">About</a>
-      <!-- <a href="{{ route('contact') }}" class="{{ request()->routeIs('contact') ? 'active' : '' }}">Contact</a> -->
       <a href="{{ route('privacy') }}" class="{{ request()->routeIs('privacy') ? 'active' : '' }}">Privacy</a>
       <a href="{{ route('terms') }}" class="{{ request()->routeIs('terms') ? 'active' : '' }}">Terms</a>
-
     </div>
-    <div class="pub-nav-actions">
+
+    <div class="pub-nav-actions" id="authActions">
       @auth
           <span class="text-white me-2 fw-semibold">
-        Hi, {{ auth()->user()->name }}
-    </span>
-        <a href="{{ route(auth()->user()->role.'.dashboard') }}" class="btn btn-primary btn-sm">
-          <i class="fas fa-th-large"></i> Dashboard
-        </a>
-            <form action="{{ route('logout') }}" method="POST" style="display:inline;">
-        @csrf
-        <button type="submit" class="btn btn-danger btn-sm">
-            <i class="fas fa-sign-out-alt"></i> Logout
-        </button>
-    </form>
+            Hi, {{ auth()->user()->name }}
+          </span>
+          <a href="{{ route(auth()->user()->role.'.dashboard') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-th-large"></i> Dashboard
+          </a>
+          <form action="{{ route('logout') }}" method="POST" style="display:inline;">
+            @csrf
+            <button type="submit" class="btn btn-danger btn-sm">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+          </form>
       @else
         <a href="{{ route('login') }}" class="btn btn-sm" style="color:rgba(255,255,255,.8);text-decoration:none">Login</a>
         <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Get Started Free</a>
@@ -102,7 +188,6 @@
         <div style="font-size:13px;margin-bottom:8px"><i class="fas fa-envelope me-2" style="color:var(--primary)"></i>info@edulearn.com</div>
         <div style="font-size:13px;margin-bottom:8px"><i class="fas fa-phone me-2" style="color:var(--primary)"></i>+91 98765 43210</div>
         <div style="font-size:13px"><i class="fas fa-map-marker-alt me-2" style="color:var(--primary)"></i>New Delhi, India 110001</div>
-
       </div>
     </div>
     <div style="border-top:1px solid rgba(255,255,255,.08);margin-top:32px;padding-top:20px;text-align:center;font-size:13px">
@@ -114,6 +199,49 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('assets/js/app.js') }}"></script>
+
+{{-- MOBILE MENU TOGGLE SCRIPT --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toggleBtn = document.getElementById('mobileMenuToggle');
+        const navLinks = document.getElementById('navLinks');
+        const authActions = document.getElementById('authActions');
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function() {
+                // Toggle navigation links
+                if (navLinks) {
+                    navLinks.classList.toggle('open');
+                }
+                // Toggle auth actions
+                if (authActions) {
+                    authActions.classList.toggle('open');
+                }
+
+                // Change icon (bars ↔ times)
+                const icon = this.querySelector('i');
+                if (icon) {
+                    if (navLinks && navLinks.classList.contains('open')) {
+                        icon.className = 'fas fa-times';
+                    } else {
+                        icon.className = 'fas fa-bars';
+                    }
+                }
+            });
+        }
+
+        // Close menu on window resize (desktop)
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 991) {
+                if (navLinks) navLinks.classList.remove('open');
+                if (authActions) authActions.classList.remove('open');
+                const icon = document.querySelector('.mobile-menu-toggle i');
+                if (icon) icon.className = 'fas fa-bars';
+            }
+        });
+    });
+</script>
+
 @stack('scripts')
 </body>
 </html>

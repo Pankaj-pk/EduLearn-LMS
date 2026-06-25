@@ -5,10 +5,36 @@ use App\Models\{Quiz,Question,QuestionOption,Course};
 use Illuminate\Http\Request;
 
 class QuizController extends Controller {
-    public function index() {
-        $quizzes = Quiz::whereHas('course',fn($q)=>$q->where('user_id',auth()->id()))->with('course')->withCount(['questions','attempts'])->latest()->paginate(12);
-        return view('instructor.quizzes.index',compact('quizzes'));
+public function index(Request $request)
+{
+    $query = Quiz::whereHas('course', function($q) {
+        $q->where('user_id', auth()->id());
+    })->with('course')->withCount(['questions', 'attempts'])->latest();
+    
+    // Search filter
+    if ($request->filled('search')) {
+        $query->where('title', 'like', '%' . $request->search . '%');
     }
+    
+    // Course filter
+    if ($request->filled('course_id') && $request->course_id != '') {
+        $query->where('course_id', $request->course_id);
+    }
+    
+    // Status filter
+    if ($request->filled('status') && $request->status != '') {
+        $query->where('is_published', $request->status == 'published');
+    }
+    
+    $quizzes = $query->paginate(6);
+    
+    // Get courses for filter dropdown
+    $courses = Course::where('user_id', auth()->id())
+        ->where('status', 'published')
+        ->get(['id', 'title']);
+    
+    return view('instructor.quizzes.index', compact('quizzes', 'courses'));
+}
     public function create() {
         $courses = Course::where('user_id',auth()->id())->where('status','published')->get();
         return view('instructor.quizzes.create',compact('courses'));

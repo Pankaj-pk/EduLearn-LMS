@@ -22,6 +22,7 @@ class User extends Authenticatable
         'email_verified',
         'verification_token',
         'is_active',
+        'is_approved',
         'last_login'
     ];
 
@@ -30,7 +31,10 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified' => 'boolean',
         'is_active'      => 'boolean',
+        'is_approved'    => 'boolean',
         'last_login'     => 'datetime',
+        'is_online' => 'boolean',
+        'last_seen' => 'datetime',
     ];
 
     public function isAdmin(): bool
@@ -135,9 +139,6 @@ class User extends Authenticatable
 
     // ==================== PLAN & ACCESS METHODS ====================
 
-    /**
-     * Get features of the current active plan (or Free plan if none).
-     */
     public function getPlanFeaturesAttribute(): array
     {
         $sub = $this->activeSubscription();
@@ -148,9 +149,6 @@ class User extends Authenticatable
         return $sub->plan->features;
     }
 
-    /**
-     * Check if user has unlimited access (Basic/Pro/Enterprise).
-     */
     public function hasUnlimitedAccess(): bool
     {
         $sub = $this->activeSubscription();
@@ -158,10 +156,6 @@ class User extends Authenticatable
         return !in_array($sub->plan->slug, ['free']);
     }
 
-    /**
-     * Remaining enrollment slots for Free plan (max 2 free courses).
-     * Returns a large number for paid plans.
-     */
     public function getRemainingEnrollmentSlots(): int
     {
         $sub = $this->activeSubscription();
@@ -172,7 +166,6 @@ class User extends Authenticatable
         }
 
         $maxFreeEnrollments = 2;
-        // Count only free courses that the user has enrolled in
         $enrolledFreeCourses = $this->enrollments()
             ->where('is_active', true)
             ->whereHas('course', fn($q) => $q->where('is_free', true))
@@ -181,25 +174,17 @@ class User extends Authenticatable
         return max(0, $maxFreeEnrollments - $enrolledFreeCourses);
     }
 
-    /**
-     * Determine if the user can enroll in a specific course.
-     */
     public function canEnrollInCourse($course): bool
     {
         if ($this->isEnrolledIn($course->id)) return false;
 
-        // Free courses: check remaining slots
         if ($course->is_free) {
             return $this->getRemainingEnrollmentSlots() > 0;
         }
 
-        // Paid courses: only Basic/Pro/Enterprise can enroll
         return $this->hasUnlimitedAccess();
     }
 
-    /**
-     * Check if user can download certificates (only Basic/Pro/Enterprise).
-     */
     public function canGetCertificate(): bool
     {
         $sub = $this->activeSubscription();
@@ -207,27 +192,62 @@ class User extends Authenticatable
         return in_array($sub->plan->slug, ['basic', 'pro', 'enterprise']);
     }
 
-    /**
-     * Check if user can download certificate PDF (Pro/Enterprise only)
-     */
     public function canDownloadCertificate(): bool
     {
         $sub = $this->activeSubscription();
         if (!$sub) return false;
-        // Only Pro and Enterprise can download (Basic cannot)
-        return in_array($sub->plan->slug, ['pro', 'enterprise']);
+
+        // Pro ka slug 'yearly' hai, Enterprise ka 'enterprise'
+        return in_array($sub->plan->slug, ['yearly', 'enterprise']);
     }
 
-    public function download($id)
+    public function getAvatarHtml($size = 38)
+    {
+        if ($this->avatar && $this->avatar != 'default.png') {
+            $path = public_path('uploads/avatars/' . $this->avatar);
+            if (file_exists($path)) {
+                return '<img src="' . asset('uploads/avatars/' . $this->avatar) . '" 
+                     class="rounded-circle me-3" 
+                     style="width:' . $size . 'px;height:' . $size . 'px;object-fit:cover;border:1px solid #eee">';
+            }
+        }
+        return '<div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" 
+                 style="width:' . $size . 'px;height:' . $size . 'px;font-size:' . round($size * 0.4) . 'px">
+              👤
+            </div>';
+    }
+
+    public function isApproved(): bool
+    {
+        if ($this->role !== 'instructor') return true;
+        return $this->is_approved;
+    }
+
+    public function updateLastSeen()
 {
-    $cert = Certificate::where('user_id', auth()->id())->with(['user', 'course'])->findOrFail($id);
-    
-    // Check if user is allowed to download PDF
-    if (!auth()->user()->canDownloadCertificate()) {
-        return redirect()->route('student.certificates.index')
-            ->with('error', 'Downloading certificates is available only for Pro and Enterprise plans. Please upgrade to download.');
+    $this->update(['last_seen' => now(), 'is_online' => true]);
+}
+
+public function markOffline()
+{
+    $this->update(['is_online' => false]);
+}
+
+public function getLastSeenAttribute($value)
+{
+    if ($this->is_online) {
+        return 'Online';
     }
     
-    return view('student.certificates.download', compact('cert'));
+    if (!$value) {
+        return 'Offline';
+    }
+    
+    $diff = now()->diffInMinutes($value);
+    
+    if ($diff < 1) return 'Just now';
+    if ($diff < 60) return $diff . ' minutes ago';
+    if ($diff < 1440) return round($diff / 60) . ' hours ago';
+    return $value->format('d M Y');
 }
 }

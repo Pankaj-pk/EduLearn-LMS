@@ -1,89 +1,197 @@
 @extends('layouts.student')
-@section('title','My Dashboard')
+@section('title', 'Dashboard')
 @section('content')
+
 <div class="page-content">
-  {{-- Welcome Banner --}}
-  <div style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);border-radius:var(--radius-xl);padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden">
-    <div style="position:absolute;right:-20px;top:-20px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)"></div>
-    <div style="position:absolute;right:60px;bottom:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.05)"></div>
-    <div style="position:relative;z-index:1">
-      <h3 style="color:#fff;margin-bottom:6px">👋 Welcome back, {{ explode(' ', auth()->user()->name)[0] }}!</h3>
-      <p style="color:rgba(255,255,255,.75);margin-bottom:20px">Continue your learning journey. You have {{ $stats['enrolled'] }} courses enrolled.</p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <a href="{{ route('student.courses.index') }}" class="btn btn-white btn-sm"><i class="fas fa-play"></i> Continue Learning</a>
-        <a href="{{ route('courses.index') }}" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)"><i class="fas fa-search"></i> Browse Courses</a>
-      </div>
-    </div>
-  </div>
-
-  {{-- Stats --}}
-  <div class="row g-3 mb-4">
-    @foreach([['purple','fas fa-book-open',$stats['enrolled'],'Enrolled'],['green','fas fa-check-circle',$stats['completed'],'Completed'],['yellow','fas fa-certificate',$stats['certs'],'Certificates'],['blue','fas fa-question-circle',$stats['quizzes'],'Quiz Attempts']] as [$c,$i,$v,$l])
-    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon {{ $c }}"><i class="{{ $i }}"></i></div><div class="stat-number">{{ $v }}</div><div class="stat-label">{{ $l }}</div><i class="{{ $i }} stat-bg-icon"></i></div></div>
-    @endforeach
-  </div>
-
-  <div class="row g-4">
-    <div class="col-lg-8">
-      <div class="card">
-        <div class="card-header"><h5>Continue Learning</h5><a href="{{ route('student.courses.index') }}" class="btn btn-sm btn-light">View All</a></div>
-        <div class="card-body" style="padding:0">
-          @forelse($enrollments as $e)
-          <div style="display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--gray-5);align-items:flex-start">
-            <img src="{{ $e->course->thumbnail_url }}" onerror="this.src='{{ asset('assets/images/course-placeholder.svg') }}'" style="width:80px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0">
-            <div style="flex:1;min-width:0">
-              <div class="fw-bold truncate" style="font-size:14px;margin-bottom:4px">{{ $e->course->title }}</div>
-              <div style="font-size:12px;color:var(--gray);margin-bottom:8px">{{ $e->course->instructor->name }}</div>
-              <div style="display:flex;align-items:center;gap:10px">
-                <div style="flex:1"><div class="progress-wrap"><div class="progress-fill {{ $e->progress >= 100 ? 'success' : '' }}" data-width="{{ $e->progress }}"></div></div></div>
-                <span style="font-size:12px;font-weight:700;color:{{ $e->progress >= 100 ? 'var(--success)' : 'var(--primary)' }};white-space:nowrap">{{ $e->progress }}%</span>
-              </div>
+    {{-- Stats Cards --}}
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon purple"><i class="fas fa-book-open"></i></div>
+                <div class="stat-number">{{ $stats['enrolled'] }}</div>
+                <div class="stat-label">Enrolled Courses</div>
             </div>
-            <a href="{{ route('student.learn',$e->course_id) }}" class="btn btn-primary btn-sm" style="white-space:nowrap"><i class="fas fa-play"></i> {{ $e->progress > 0 ? 'Continue' : 'Start' }}</a>
-          </div>
-          @empty
-          <div class="empty-state"><div class="empty-icon"><i class="fas fa-book"></i></div><h5>No courses enrolled yet</h5><p>Browse our catalog and start learning.</p><a href="{{ route('courses.index') }}" class="btn btn-primary"><i class="fas fa-search"></i> Browse Courses</a></div>
-          @endforelse
         </div>
-      </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-number">{{ $stats['completed'] }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon blue"><i class="fas fa-certificate"></i></div>
+                <div class="stat-number">{{ $stats['certs'] }}</div>
+                <div class="stat-label">Certificates</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon orange"><i class="fas fa-question-circle"></i></div>
+                <div class="stat-number">{{ $stats['quizzes'] }}</div>
+                <div class="stat-label">Quiz Attempts</div>
+            </div>
+        </div>
     </div>
-    <div class="col-lg-4">
-      @if($subscription)
-      <div class="card mb-4" style="background:linear-gradient(135deg,#F59E0B,#D97706);border:none">
-        <div class="card-body">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-            <i class="fas fa-crown" style="color:#fff;font-size:24px"></i>
-            <div><div style="color:#fff;font-weight:800;font-size:16px">{{ $subscription->plan->name }} Plan</div><div style="color:rgba(255,255,255,.8);font-size:12px">Active Subscription</div></div>
-          </div>
-          <div style="color:rgba(255,255,255,.9);font-size:13px">{{ $subscription->expires_at ? 'Expires: '.$subscription->expires_at->format('M d, Y') : 'Lifetime Access ♾️' }}</div>
-        </div>
-      </div>
-      @else
-      <div class="card mb-4" style="border:2px dashed var(--primary-light)">
-        <div class="card-body" style="text-align:center">
-          <i class="fas fa-crown" style="color:var(--warning);font-size:32px;margin-bottom:10px;display:block"></i>
-          <h6>Upgrade to Premium</h6>
-          <p style="font-size:13px;color:var(--gray)">Unlock unlimited courses & certificates</p>
-          <a href="{{ route('student.subscription.index') }}" class="btn btn-primary btn-sm btn-block"><i class="fas fa-arrow-up"></i> View Plans</a>
-        </div>
-      </div>
-      @endif
 
-      <div class="card">
-        <div class="card-header"><h5>Certificates</h5><a href="{{ route('student.certificates.index') }}" class="btn btn-sm btn-light">View All</a></div>
-        <div class="card-body" style="padding:0">
-          @forelse($certificates as $cert)
-          <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--gray-5)">
-            <div style="width:36px;height:36px;background:var(--warning-light);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-certificate" style="color:var(--warning)"></i></div>
-            <div style="flex:1;min-width:0"><div class="fw-bold truncate" style="font-size:13px">{{ $cert->course->title }}</div><div style="font-size:11px;color:var(--gray)">{{ $cert->created_at->format('M d, Y') }}</div></div>
-            <a href="{{ route('student.certificates.download',$cert->id) }}" class="btn btn-sm btn-light"><i class="fas fa-download"></i></a>
-          </div>
-          @empty
-          <div style="padding:20px;text-align:center;color:var(--gray);font-size:13px"><i class="fas fa-certificate" style="font-size:24px;color:var(--gray-3);margin-bottom:8px;display:block"></i>No certificates yet</div>
-          @endforelse
+    {{-- ==================== SMART COUPONS ==================== --}}
+    @php
+        use App\Helpers\CouponHelper;
+        $dashboardCoupons = CouponHelper::getDashboardCoupons(3);
+        $userPlan = auth()->user()->activeSubscription();
+        $userPlanSlug = $userPlan ? $userPlan->plan->slug : null;
+    @endphp
+
+    @if($dashboardCoupons->isNotEmpty())
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                @if(!$userPlan)
+                    🎁 Welcome Offers Just for You!
+                @elseif($userPlanSlug == 'free')
+                    🚀 Upgrade & Save Money!
+                @elseif($userPlanSlug == 'basic' || $userPlanSlug == 'monthly')
+                    ⭐ Upgrade to Pro & Get More Features!
+                @elseif($userPlanSlug == 'pro' || $userPlanSlug == 'yearly')
+                    👑 Go Enterprise & Unlock Everything!
+                @else
+                    💎 Exclusive Offers
+                @endif
+            </h5>
         </div>
-      </div>
+        <div class="card-body">
+            <div class="row g-3">
+                @foreach($dashboardCoupons as $coupon)
+                <div class="col-md-4">
+                    <div class="p-3 border rounded-3 text-center" style="background: #f8f9fa; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                        <div style="font-size: 20px; font-weight: 900; color: var(--primary);">
+                            {{ $coupon->code }}
+                        </div>
+                        <div class="text-success fw-bold">
+                            @if($coupon->discount_type == 'percentage')
+                                {{ $coupon->discount_value }}% OFF
+                            @else
+                                ₹{{ number_format($coupon->discount_value, 0) }} OFF
+                            @endif
+                        </div>
+                        <div class="small text-muted">
+                            @if($coupon->valid_to)
+                                Valid till {{ $coupon->valid_to->format('d M Y') }}
+                            @else
+                                Lifetime
+                            @endif
+                            @if($coupon->min_purchase > 0)
+                                • Min ₹{{ number_format($coupon->min_purchase, 0) }}
+                            @endif
+                        </div>
+                        <a href="{{ route('pricing') }}" class="btn btn-sm btn-outline-primary mt-2">
+                            <i class="fas fa-arrow-right"></i> View Offer
+                        </a>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </div>
     </div>
-  </div>
+    @endif
+
+    {{-- Recent Enrollments --}}
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Recent Courses</h5>
+            <a href="{{ route('student.courses.index') }}" class="btn btn-sm btn-primary">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Course</th>
+                        <th>Instructor</th>
+                        <th>Progress</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($enrollments as $e)
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ $e->course->thumbnail_url }}" width="40" height="30" class="rounded" style="object-fit:cover">
+                                <span class="fw-bold">{{ $e->course->title }}</span>
+                            </div>
+                        </td>
+                        <td>{{ $e->course->instructor->name }}</td>
+                        <td style="min-width:120px">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="flex-grow-1">
+                                    <div class="progress" style="height:6px;border-radius:10px;">
+                                        <div class="progress-bar bg-{{ $e->progress >= 100 ? 'success' : ($e->progress >= 50 ? 'primary' : 'warning') }}" 
+                                             style="width:{{ $e->progress }}%; border-radius:10px;"></div>
+                                    </div>
+                                </div>
+                                <span class="fw-bold small">{{ $e->progress }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            @if($e->progress >= 100)
+                                <span class="badge bg-success">Completed</span>
+                            @elseif($e->progress > 0)
+                                <span class="badge bg-primary">In Progress</span>
+                            @else
+                                <span class="badge bg-secondary">Not Started</span>
+                            @endif
+                        </td>
+                        <td>
+                            <a href="{{ route('student.learn', $e->course_id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-play"></i> Continue
+                            </a>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            <i class="fas fa-book-open fa-2x mb-2"></i>
+                            <p>No courses enrolled yet</p>
+                            <a href="{{ route('courses.index') }}" class="btn btn-primary btn-sm">Browse Courses</a>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
+
+<style>
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(108,62,244,0.1);
+    }
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+    .stat-icon i { font-size: 22px; color: white; }
+    .stat-icon.purple { background: linear-gradient(135deg, #6C3EF4, #5328D4); }
+    .stat-icon.green { background: linear-gradient(135deg, #4CAF50, #388E3C); }
+    .stat-icon.blue { background: linear-gradient(135deg, #2196F3, #1976D2); }
+    .stat-icon.orange { background: linear-gradient(135deg, #FF9800, #F57C00); }
+    .stat-number { font-size: 28px; font-weight: 800; color: var(--dark); line-height: 1.2; }
+    .stat-label { font-size: 13px; color: var(--gray); margin-top: 5px; }
+</style>
+
 @endsection

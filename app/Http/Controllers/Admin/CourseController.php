@@ -9,7 +9,7 @@ class CourseController extends Controller {
         $q = Course::with(['instructor','category'])->latest();
         if ($r->status) $q->where('status',$r->status);
         if ($r->q) $q->where(function($query) use($r){ $query->where('title','like',"%{$r->q}%")->orWhereHas('instructor',fn($x)=>$x->where('name','like',"%{$r->q}%")); });
-        $courses = $q->paginate(20);
+        $courses = $q->paginate(6);
         $categories = Category::all();
         return view('admin.courses.index', compact('courses','categories'));
     }

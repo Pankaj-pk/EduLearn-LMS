@@ -2,10 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\SocialiteController;
+
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\Public as PublicCtrl;
+use App\Http\Controllers\ChatController;
 
 // ─── PUBLIC ────────────────────────────────────────────────────────────────
 Route::get('/',          [PublicCtrl\HomeController::class, 'index'])->name('home');
@@ -31,6 +34,9 @@ Route::get('/terms', function () {
 })->name('terms');
 
 
+// Google Login Routes
+Route::get('/auth/google', [SocialiteController::class, 'redirectToGoogle'])->name('auth.google');
+Route::get('/auth/google/callback', [SocialiteController::class, 'handleGoogleCallback']);
 
 
 // ─── AUTH ──────────────────────────────────────────────────────────────────
@@ -46,6 +52,52 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+
+// Chat routes
+// Route::middleware(['auth'])->group(function () {
+//     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+//     Route::get('/chat/conversation/{id}', [ChatController::class, 'getConversation'])->name('chat.conversation');
+//     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
+//     Route::put('/chat/message/{id}', [ChatController::class, 'editMessage'])->name('chat.message.edit');
+//     Route::delete('/chat/message/{id}', [ChatController::class, 'deleteMessage'])->name('chat.message.delete');
+//     Route::get('/chat/unread/count', [ChatController::class, 'getUnreadCount'])->name('chat.unread');
+//     Route::post('/chat/online-status', [ChatController::class, 'updateOnlineStatus'])->name('chat.online.status');
+//     Route::get('/chat/download/{id}', [ChatController::class, 'downloadFile'])->name('chat.download')->middleware('auth');
+// });
+
+
+
+Route::middleware(['auth'])->group(function () {
+ 
+    // Student / Instructor
+    Route::get('/chat',                   [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/conversation/{id}', [ChatController::class, 'getConversation'])->name('chat.conversation');
+    Route::post('/chat/send',             [ChatController::class, 'sendMessage'])->name('chat.send');
+    Route::put('/chat/message/{id}',      [ChatController::class, 'editMessage'])->name('chat.message.edit');
+    Route::delete('/chat/message/{id}',   [ChatController::class, 'deleteMessage'])->name('chat.message.delete');
+    Route::get('/chat/unread/count',      [ChatController::class, 'getUnreadCount'])->name('chat.unread');
+    Route::post('/chat/online-status',    [ChatController::class, 'updateOnlineStatus'])->name('chat.online.status');
+    Route::get('/chat/download/{id}',     [ChatController::class, 'downloadFile'])->name('chat.download');
+ 
+    // Admin-only routes
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/chat',                   [ChatController::class, 'adminIndex'])->name('chat.index');
+        Route::get('/chat/conversation/{id}', [ChatController::class, 'adminGetConversation'])->name('chat.conversation');
+        Route::post('/chat/toggle/{id}',      [ChatController::class, 'adminToggleStatus'])->name('chat.toggle');
+    });
+});
+
+
+
+
+
+
+
+
+
+
+
 
 // ─── ADMIN ─────────────────────────────────────────────────────────────────
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
@@ -102,6 +154,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/{id}/approve', [Admin\ReviewController::class, 'approve'])->name('reviews.approve');
     Route::delete('/reviews/{id}/reject', [Admin\ReviewController::class, 'reject'])->name('reviews.reject');
+
+    Route::get('/payments/{id}', [Admin\PaymentController::class, 'show'])->name('payments.show');
+
+    Route::get('/payments/export-csv', [Admin\PaymentController::class, 'exportCSV'])->name('payments.export');
+
+    Route::get('/instructors/{id}/approve', [Admin\UserController::class, 'approveInstructor'])->name('instructors.approve');
+
+
+    // Coupons
+    Route::resource('/coupons', Admin\CouponController::class)->except(['show']);
+    Route::get('/coupons/{id}/toggle', [Admin\CouponController::class, 'toggle'])->name('coupons.toggle');
 });
 
 // ─── INSTRUCTOR ────────────────────────────────────────────────────────────
@@ -142,12 +205,11 @@ Route::prefix('instructor')->name('instructor.')->middleware(['auth', 'instructo
     // Notifications
     Route::post('/notifications/read/{id}', [App\Http\Controllers\Instructor\NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all',  [App\Http\Controllers\Instructor\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
-
 });
 
 // ─── STUDENT ───────────────────────────────────────────────────────────────
 Route::prefix('student')->name('student.')->middleware(['auth', 'student'])->group(function () {
-    Route::get('/',                [Student\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/',[Student\DashboardController::class, 'index'])->name('dashboard');
 
     // Courses
     Route::get('/my-courses',      [Student\CourseController::class, 'index'])->name('courses.index');
@@ -180,7 +242,6 @@ Route::prefix('student')->name('student.')->middleware(['auth', 'student'])->gro
     Route::get('/subscription/success', [Student\StripeCheckoutController::class, 'handleSuccess'])->name('subscription.success');
 
 
-
     // Payment (course purchase)
     Route::post('/payment/course',  [Student\PaymentController::class, 'buyCourse'])->name('payment.course');
 
@@ -193,10 +254,21 @@ Route::prefix('student')->name('student.')->middleware(['auth', 'student'])->gro
     Route::get('/profile',          [Student\ProfileController::class, 'index'])->name('profile');
     Route::post('/profile',         [Student\ProfileController::class, 'update'])->name('profile.update');
 
-        // Notifications
-        Route::post('/notifications/read/{id}', [Student\NotificationController::class, 'markRead'])->name('notifications.read');
-        Route::post('/notifications/read-all',  [Student\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    // Notifications
+    Route::post('/notifications/read/{id}', [Student\NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all',  [Student\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
 
     Route::post('/enroll-subscription/{courseId}', [Student\CourseController::class, 'enrollWithSubscription'])->name('enroll.subscription');
+    Route::post('/subscription/cancel', [Student\SubscriptionController::class, 'cancel'])->name('subscription.cancel');
 
+    Route::get('/invoices', [Student\InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('/invoices/{id}/pdf', [Student\InvoiceController::class, 'downloadPDF'])->name('invoices.pdf');
 });
+
+
+Route::post('/coupon/apply', [App\Http\Controllers\CouponController::class, 'apply'])->name('coupon.apply')->middleware('auth');
+
+Route::post('/coupon/popup/close', function () {
+    session(['coupon_popup_closed' => true]);
+    return response()->json(['success' => true]);
+})->name('coupon.popup.close')->middleware('auth');

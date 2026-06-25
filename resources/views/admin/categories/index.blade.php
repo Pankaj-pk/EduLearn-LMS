@@ -23,13 +23,26 @@
     </div>
     <div class="col-lg-8">
       <div class="card">
-        <div class="card-header"><h5>All Categories</h5></div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">All Categories</h5>
+          <span class="badge bg-primary">{{ $categories->total() }} total</span>
+        </div>
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Icon</th><th>Name</th><th>Courses</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-              @foreach($categories as $c)
+            <thead>
               <tr>
+                <th style="width:50px">S/N</th>
+                <th>Icon</th>
+                <th>Name</th>
+                <th>Courses</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse($categories as $c)
+              <tr>
+                <td>{{ ($categories->currentPage() - 1) * $categories->perPage() + $loop->iteration }}</td>
                 <td><div style="width:36px;height:36px;background:var(--primary-light);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--primary)"><i class="{{ $c->icon }}"></i></div></td>
                 <td class="fw-bold">{{ $c->name }}</td>
                 <td><span class="badge badge-info">{{ $c->courses_count }}</span></td>
@@ -39,10 +52,27 @@
                   <form action="{{ route('admin.categories.destroy',$c->id) }}" method="POST" style="display:inline">@csrf @method('DELETE')<button class="btn btn-sm btn-danger btn-confirm-delete" data-msg="Delete this category?"><i class="fas fa-trash"></i></button></form>
                 </div></td>
               </tr>
-              @endforeach
+              @empty
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">No categories found</td>
+              </tr>
+              @endforelse
             </tbody>
           </table>
         </div>
+        
+        <!-- Pagination -->
+        <div class="card-footer">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="text-muted small">
+              Showing {{ $categories->firstItem() ?? 0 }} to {{ $categories->lastItem() ?? 0 }} of {{ $categories->total() }} categories
+            </div>
+            <div>
+              {{ $categories->appends(request()->query())->links('vendor.pagination.bootstrap-5') }}
+            </div>
+          </div>
+        </div>
+        
       </div>
     </div>
   </div>

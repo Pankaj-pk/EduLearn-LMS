@@ -10,7 +10,7 @@
             <i class="fas fa-graduation-cap"></i>
         </div>
 
-        <span style="color:#fff;font-size:1.4rem;font-weight:800">
+        <span style="color:#fff;font-size:1.4rem;font-weight:800"> 
             Edu<span style="color:#A78BFA">Learn</span>
         </span>
     </div>
@@ -69,16 +69,26 @@
         </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block"><i class="fas fa-sign-in-alt"></i> Sign In</button>
       </form>
+
+      {{-- Divider --}}
       <div class="auth-divider">or</div>
+
+      {{-- Google Sign In Button --}}
+  {{-- Google Sign In Button --}}
+<a href="#" id="googleLoginBtn" class="btn btn-outline-danger w-100 py-2 mb-3">
+    <i class="fab fa-google me-2"></i> Sign in with Google
+</a>
+
+<script>
+    document.getElementById('googleLoginBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        // Get selected role from the role tabs
+        let selectedRole = document.querySelector('.role-tab.active')?.getAttribute('data-role') || 'student';
+        window.location.href = "{{ route('auth.google') }}?role=" + selectedRole;
+    });
+</script>
+
       <p style="text-align:center;font-size:14px;color:var(--gray)">Don't have an account? <a href="{{ route('register') }}" class="auth-link">Create one free</a></p>
-      <!-- <div style="margin-top:20px;padding:14px;background:var(--primary-light);border-radius:var(--radius-sm)">
-        <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px">🔑 Demo Credentials</div>
-        <div style="font-size:11.5px;color:var(--dark-3);line-height:1.8">
-          <b>Admin:</b> admin@lms.com / password<br>
-          <b>Instructor:</b> instructor@lms.com / password<br>
-          <b>Student:</b> student@lms.com / password
-        </div>
-      </div> -->
     </div>
   </div>
 </div>

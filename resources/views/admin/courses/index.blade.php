@@ -3,9 +3,9 @@
 @section('content')
 <div class="page-content">
   <div class="card">
-    <div class="card-header">
-      <h5>All Courses</h5>
-      <span class="badge badge-primary">{{ $courses->total() }} total</span>
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">All Courses</h5>
+      <span class="badge bg-primary">{{ $courses->total() }} total</span>
     </div>
     <div class="card-body" style="padding-bottom:0;border-bottom:1px solid var(--gray-4)">
       <form class="row g-2" method="GET">
@@ -29,11 +29,22 @@
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Course</th><th>Instructor</th><th>Category</th><th>Price</th><th>Enrolled</th><th>Rating</th><th>Status</th><th>Action</th></tr>
+          <tr>
+            <th style="width:50px">S/N</th>
+            <th>Course</th>
+            <th>Instructor</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Enrolled</th>
+            <th>Rating</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
         </thead>
         <tbody>
           @forelse($courses as $c)
           <tr>
+            <td>{{ ($courses->currentPage() - 1) * $courses->perPage() + $loop->iteration }}</td>
             <td>
               <div style="display:flex;align-items:center;gap:10px;max-width:250px">
                 <img src="{{ $c->thumbnail_url }}" onerror="this.src='{{ asset('assets/images/course-placeholder.svg') }}'" style="width:48px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0">
@@ -44,15 +55,15 @@
               </div>
             </td>
             <td style="font-size:13px">{{ $c->instructor->name }}</td>
-            <td><span class="badge badge-info">{{ $c->category->name }}</span></td>
+            <td><span class="badge bg-info">{{ $c->category->name }}</span></td>
             <td class="fw-bold">
-              @if($c->is_free)<span class="badge badge-success">FREE</span>
+              @if($c->is_free)<span class="badge bg-success">FREE</span>
               @else ₹{{ number_format($c->price,0) }}@endif
             </td>
             <td>{{ number_format($c->total_enrolled) }}</td>
             <td><span class="stars">★</span> {{ number_format($c->average_rating,1) }}</td>
             <td>
-              <span class="badge badge-{{ ['published'=>'success','pending'=>'warning','draft'=>'secondary','rejected'=>'danger'][$c->status] ?? 'secondary' }}">
+              <span class="badge bg-{{ ['published'=>'success','pending'=>'warning','draft'=>'secondary','rejected'=>'danger'][$c->status] ?? 'secondary' }}">
                 {{ ucfirst($c->status) }}
               </span>
             </td>
@@ -71,7 +82,7 @@
           </tr>
           @empty
           <tr>
-            <td colspan="8" class="text-center text-muted" style="padding:40px">
+            <td colspan="9" class="text-center text-muted" style="padding:40px">
               <i class="fas fa-book" style="font-size:32px;display:block;margin-bottom:10px;color:var(--gray-3)"></i>No courses found
             </td>
           </tr>
@@ -79,7 +90,19 @@
         </tbody>
       </table>
     </div>
-    <div class="card-footer">{{ $courses->links() }}</div>
+    
+    <!-- Pagination -->
+    <div class="card-footer">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="text-muted small">
+          Showing {{ $courses->firstItem() ?? 0 }} to {{ $courses->lastItem() ?? 0 }} of {{ $courses->total() }} courses
+        </div>
+        <div>
+          {{ $courses->appends(request()->query())->links('vendor.pagination.bootstrap-5') }}
+        </div>
+      </div>
+    </div>
+    
   </div>
 </div>
 @endsection
