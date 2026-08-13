@@ -43,9 +43,10 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th style="width:50px">S/N</th>
+            <th style="width:50px">#</th>
             <th>Student</th>
             <th>Email</th>
+            <th>Phone</th>
             <th>Enrolled</th>
             <th>Certificates</th>
             <th>Joined</th>
@@ -61,11 +62,18 @@
             </td>
             <td>
               <div class="d-flex align-items-center gap-2">
-                <img src="{{ $s->avatar_url }}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover" alt="">
+                @if($s->avatar && $s->avatar != 'default.png')
+                  <img src="{{ $s->avatar_url }}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover" alt="">
+                @else
+                  <div style="width:32px;height:32px;border-radius:50%;background:#6C3EF4;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0;">
+                    {{ strtoupper(substr($s->name, 0, 1)) }}
+                  </div>
+                @endif
                 <span class="fw-bold">{{ $s->name }}</span>
               </div>
             </td>
             <td>{{ $s->email }}</td>
+            <td>{{ $s->phone ?? 'N/A' }}</td>
             <td><span class="badge bg-info">{{ $s->enrollments_count ?? 0 }}</span></td>
             <td><span class="badge bg-success">{{ $s->certificates_count ?? 0 }}</span></td>
             <td class="small">{{ $s->created_at->format('d M Y') }}</td>
@@ -78,16 +86,21 @@
             </td>
             <td class="text-end">
               <div class="d-flex gap-1 justify-content-end">
-                <a href="{{ route('admin.students.show', $s->id) }}" class="btn btn-sm btn-outline-primary" title="View">
+                <a href="{{ route('admin.students.show', $s->id) }}" 
+                   class="btn btn-sm btn-outline-primary" title="View">
                   <i class="fas fa-eye"></i>
                 </a>
-                <a href="{{ route('admin.users.toggle', $s->id) }}" class="btn btn-sm btn-outline-warning" title="{{ $s->is_active ? 'Block' : 'Activate' }}">
+                <a href="{{ route('admin.users.toggle', $s->id) }}" 
+                   class="btn btn-sm btn-outline-warning" 
+                   title="{{ $s->is_active ? 'Block' : 'Activate' }}">
                   <i class="fas fa-{{ $s->is_active ? 'ban' : 'check' }}"></i>
                 </a>
                 <form action="{{ route('admin.users.destroy', $s->id) }}" method="POST" style="display:inline">
                   @csrf
                   @method('DELETE')
-                  <button class="btn btn-sm btn-outline-danger btn-confirm-delete" title="Delete" data-msg="Delete this student?">
+                  <button class="btn btn-sm btn-outline-danger btn-confirm-delete" 
+                          title="Delete" 
+                          data-msg="Delete this student?">
                     <i class="fas fa-trash"></i>
                   </button>
                 </form>
@@ -96,7 +109,7 @@
           </tr>
           @empty
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted">
+            <td colspan="9" class="text-center py-5 text-muted">
               <i class="fas fa-users fa-3x opacity-25 mb-3"></i>
               <h6>No students found</h6>
               <p class="small mb-0">Try changing your search criteria</p>
@@ -146,6 +159,11 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
             <input type="email" name="email" class="form-control" placeholder="Enter email address" required>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phone Number</label>
+            <input type="text" name="phone" class="form-control" placeholder="Enter phone number">
           </div>
           
           <div class="mb-3">

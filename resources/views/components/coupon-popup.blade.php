@@ -43,35 +43,38 @@
     }
 @endphp
 
+
+
+{{-- 
 @if($popupCoupons->isNotEmpty() && !session('coupon_popup_closed'))
 <div id="couponPopup" style="display:flex; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
     <div style="background:#fff; border-radius:24px; max-width:520px; width:90%; padding:32px; text-align:center; position:relative; animation: popIn 0.3s ease; max-height:90vh; overflow-y:auto;">
-        
+         --}}
         {{-- Close Button --}}
-        <button onclick="closeCouponPopup()" style="position:absolute; top:12px; right:16px; background:none; border:none; font-size:22px; cursor:pointer; color:#999;">
+        {{-- <button onclick="closeCouponPopup()" style="position:absolute; top:12px; right:16px; background:none; border:none; font-size:22px; cursor:pointer; color:#999;">
             <i class="fas fa-times"></i>
-        </button>
+        </button> --}}
         
         {{-- Header --}}
-        <div style="font-size:48px; margin-bottom:8px;">{{ $popupIcon }}</div>
+        {{-- <div style="font-size:48px; margin-bottom:8px;">{{ $popupIcon }}</div>
         
         <h4 style="margin-bottom:4px; font-weight:800; font-size:20px;">{{ $popupTitle }}</h4>
         
         <p style="color:var(--gray); font-size:13px; margin-bottom:16px;">
             {{ $popupSubtitle }}
-        </p>
+        </p> --}}
         
         {{-- Features --}}
-        <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:16px;">
+        {{-- <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:16px;">
             @foreach($popupFeatures as $feature)
             <span style="background:#f0f0f0; padding:4px 12px; border-radius:20px; font-size:11px; color:#555;">
                 <i class="fas fa-check-circle text-success me-1"></i> {{ $feature }}
             </span>
             @endforeach
-        </div>
+        </div> --}}
         
         {{-- Coupons --}}
-        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+        {{-- <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
             @foreach($popupCoupons as $coupon)
             <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#f8f9fa; border-radius:12px; border:1px solid #eee;">
                 <div style="text-align:left;">
@@ -93,9 +96,9 @@
             </div>
             @endforeach
         </div>
-        
+         --}}
         {{-- Button --}}
-        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        {{-- <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <a href="{{ route('pricing') }}" class="btn btn-primary" style="border-radius:30px; padding:10px 28px; font-weight:600;">
                 <i class="fas fa-arrow-right me-2"></i> View All Plans
             </a>
@@ -104,10 +107,10 @@
                 <i class="fas fa-user-plus me-2"></i> Create Account
             </a>
             @endif
-        </div>
+        </div> --}}
         
         {{-- Dismiss --}}
-        <div style="margin-top:12px;">
+        {{-- <div style="margin-top:12px;">
             <button onclick="closeCouponPopup()" style="background:none; border:none; color:var(--gray); font-size:11px; cursor:pointer; opacity:0.6;">
                 Don't show again
             </button>
@@ -144,4 +147,4 @@
         }, 2000);
     }
 </script>
-@endif
+@endif --}}

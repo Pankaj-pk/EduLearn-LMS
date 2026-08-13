@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 @section('title','Login')
-@section('content')
+@section('content') 
 <div class="auth-wrap">
   <div class="auth-left">
     <div style="position:relative;z-index:1">
@@ -42,7 +42,7 @@
         <div class="role-tabs">
           <button type="button" class="role-tab active" data-role="student"><i class="fas fa-user-graduate me-1"></i> Student</button>
           <button type="button" class="role-tab" data-role="instructor"><i class="fas fa-chalkboard-teacher me-1"></i> Instructor</button>
-          <button type="button" class="role-tab" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin</button>
+          {{-- <button type="button" class="role-tab" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin</button> --}}
         </div>
         <input type="hidden" name="role" id="roleInput" value="student">
 

@@ -34,8 +34,6 @@ class StripeCheckoutController extends Controller
             if ($coupon && $coupon->isValid($user, $plan->id, 'subscription')) {
                 $discountAmount = $coupon->calculateDiscount($plan->price);
                 $finalAmount = $plan->price - $discountAmount;
-                
-                // Store in session for success handler
                 session(['applied_coupon_id' => $coupon->id, 'applied_coupon_discount' => $discountAmount]);
             }
         }
@@ -57,7 +55,7 @@ class StripeCheckoutController extends Controller
                 'price_data' => [
                     'currency' => 'inr',
                     'product_data' => ['name' => $plan->name . ' Plan'],
-                    'unit_amount' => (int)($finalAmount * 100), // Use discounted amount
+                    'unit_amount' => (int)($finalAmount * 100),
                     'recurring' => ['interval' => $interval],
                 ],
                 'quantity' => 1,
@@ -65,7 +63,11 @@ class StripeCheckoutController extends Controller
             'mode' => 'subscription',
             'success_url' => route('student.subscription.success') . '?session_id={CHECKOUT_SESSION_ID}&plan_id=' . $plan->id,
             'cancel_url' => route('student.subscription.index'),
-            'metadata' => ['user_id' => $user->id, 'plan_id' => $plan->id, 'discount_amount' => $discountAmount],
+            'metadata' => [
+                'user_id' => $user->id, 
+                'plan_id' => $plan->id, 
+                'discount_amount' => $discountAmount
+            ],
         ]);
         
         return redirect($checkout->url, 303);
@@ -89,28 +91,35 @@ class StripeCheckoutController extends Controller
             $session = Session::retrieve($sessionId);
             
             if ($session->payment_status === 'paid') {
-                // Get discount amount from session or metadata
+                // Get the subscription ID from the session
+                $stripeSubscriptionId = null;
+                if ($session->subscription) {
+                    $stripeSubscriptionId = $session->subscription;
+                }
+                
                 $discountAmount = $session->metadata->discount_amount ?? 0;
                 $finalAmount = $plan->price - $discountAmount;
                 
                 // Deactivate old subscriptions
                 $user->subscriptions()->update(['is_active' => false]);
                 
-                // Create payment record
+                // Create payment record with gateway details
                 $inv = 'INV-' . strtoupper(substr(md5(uniqid()), 0, 8));
                 $payment = Payment::create([
                     'user_id' => $user->id,
                     'type' => 'subscription',
                     'item_id' => $plan->id,
                     'amount' => $finalAmount,
+                    'currency' => 'INR',
                     'status' => 'completed',
                     'invoice_no' => $inv,
                     'gateway' => 'stripe',
-                    'gateway_payment_id' => $session->payment_intent ?? $sessionId,
+                    'gateway_payment_id' => $stripeSubscriptionId, // Save Stripe Subscription ID
+                    'gateway_order_id' => $sessionId, // Save Session ID
                 ]);
                 
                 // Create subscription
-                Subscription::create([
+                $subscription = Subscription::create([
                     'user_id' => $user->id,
                     'plan_id' => $plan->id,
                     'payment_id' => $payment->id,
@@ -148,6 +157,7 @@ class StripeCheckoutController extends Controller
                 return redirect()->route('student.subscription.index')->with('error', 'Payment not completed. Please try again.');
             }
         } catch (\Exception $e) {
+            Log::error('Payment verification failed: ' . $e->getMessage());
             return redirect()->route('student.subscription.index')->with('error', 'Payment verification failed: ' . $e->getMessage());
         }
     }

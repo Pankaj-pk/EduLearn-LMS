@@ -1,11 +1,17 @@
 <?php
 namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
-use App\Models\{Course,Category,AppNotification};
+use App\Models\{Course,Category,AppNotification, Setting };
 use Illuminate\Http\Request;
 
 class CourseController extends Controller {
     public function index(Request $r) {
+
+        $maintenanceMode = Setting::get('maintenance_mode', '0');
+        if ($maintenanceMode == '1') {
+            return view('maintenance');
+        }
+
         $q = Course::with(['instructor','category'])->latest();
         if ($r->status) $q->where('status',$r->status);
         if ($r->q) $q->where(function($query) use($r){ $query->where('title','like',"%{$r->q}%")->orWhereHas('instructor',fn($x)=>$x->where('name','like',"%{$r->q}%")); });

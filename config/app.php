@@ -13,7 +13,12 @@ return [
     'key'             => env('APP_KEY'),
     'previous_keys'   => [],
     'maintenance'     => ['driver' => 'file'],
+    
     'providers'       => \Illuminate\Support\ServiceProvider::defaultProviders()->merge([
         App\Providers\AppServiceProvider::class,
+        
+        // 🔥 ADD THIS - Broadcast Service Provider
+        Illuminate\Broadcasting\BroadcastServiceProvider::class,
+        
     ])->toArray(),
 ];

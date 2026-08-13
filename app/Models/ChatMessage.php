@@ -50,3 +50,4 @@ class ChatMessage extends Model
         return $this->hasMany(ChatAttachment::class, 'message_id');
     }
 }
+

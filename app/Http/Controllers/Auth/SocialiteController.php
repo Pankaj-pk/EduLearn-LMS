@@ -18,7 +18,7 @@ class SocialiteController extends Controller
         session(['social_role' => $role]);
         
         return Socialite::driver('google')->redirect();
-    }
+    }   
 
     public function handleGoogleCallback()
     {

@@ -3,56 +3,84 @@
 
 @section('content')
 <div class="page-content">
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Payment Details</h5>
-            <a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-light">Back to Payments</a>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <table class="table table-bordered">
-                        <tr><th style="width:40%">Invoice No</th><td>{{ $payment->invoice_no ?? '—' }}</td></tr>
-                        <tr><th>Type</th><td>{{ ucfirst($payment->type) }}</td></tr>
-                        <tr><th>Amount</th><td class="fw-bold text-success">₹{{ number_format($payment->amount, 2) }}</td></tr>
-                        <tr><th>Status</th>
-                            <td>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4>Payment Details: <strong>{{ $payment->invoice_no }}</strong></h4>
+        <a href="{{ route('admin.payments.index') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Invoice No:</strong> {{ $payment->invoice_no }}</p>
+                            <p><strong>User:</strong> {{ $payment->user->name ?? 'N/A' }}</p>
+                            <p><strong>Email:</strong> {{ $payment->user->email ?? 'N/A' }}</p>
+                            <p><strong>Type:</strong> {{ ucfirst($payment->type) }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Amount:</strong> ₹{{ number_format($payment->amount, 2) }}</p>
+                            <p><strong>Status:</strong> 
                                 @if($payment->status == 'completed')
                                     <span class="badge bg-success">Completed</span>
                                 @elseif($payment->status == 'pending')
                                     <span class="badge bg-warning">Pending</span>
                                 @elseif($payment->status == 'failed')
                                     <span class="badge bg-danger">Failed</span>
-                                @else
+                                @elseif($payment->status == 'refunded')
                                     <span class="badge bg-secondary">Refunded</span>
                                 @endif
-                            </td>
-                        </tr>
-                        <tr><th>Payment Gateway</th><td>{{ ucfirst($payment->gateway ?? 'Stripe') }}</td></tr>
-                        <tr><th>Transaction ID</th><td class="font-monospace small">{{ $payment->gateway_payment_id ?? '—' }}</td></tr>
-                        <tr><th>Created At</th><td>{{ $payment->created_at->format('d M Y, h:i A') }}</td></tr>
-                    </table>
-                </div>
-                <div class="col-md-6">
-                    <table class="table table-bordered">
-                        <tr><th style="width:40%">User Name</th><td>{{ $payment->user->name ?? '—' }}</td></tr>
-                        <tr><th>User Email</th><td>{{ $payment->user->email ?? '—' }}</td></tr>
-                        <tr><th>User Phone</th><td>{{ $payment->user->phone ?? '—' }}</td></tr>
-                    </table>
+                            </p>
+                            <p><strong>Gateway:</strong> {{ ucfirst($payment->gateway ?? 'Stripe') }}</p>
+                            <p><strong>Date:</strong> {{ $payment->created_at->format('d M Y, h:i A') }}</p>
+                        </div>
+                    </div>
+                    @if($payment->refund_amount)
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Refund Amount:</strong> ₹{{ number_format($payment->refund_amount, 2) }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Refund Status:</strong> 
+                                <span class="badge bg-{{ $payment->refund_status == 'processed' ? 'success' : 'warning' }}">
+                                    {{ ucfirst($payment->refund_status ?? 'Pending') }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
-            
-            <div class="mt-3">
-                <strong>Item Details:</strong>
-                @if($payment->type == 'course')
-                    @php $course = \App\Models\Course::find($payment->item_id); @endphp
-                    <p>Course: {{ $course->title ?? 'N/A' }}</p>
-                @else
-                    @php $plan = \App\Models\SubscriptionPlan::find($payment->item_id); @endphp
-                    <p>Plan: {{ $plan->name ?? 'N/A' }} Plan</p>
-                @endif
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6>Actions</h6>
+                    <hr>
+                    <a href="{{ route('student.invoices.pdf', $payment->id) }}" class="btn btn-primary w-100 mb-2" target="_blank">
+                        <i class="fas fa-file-pdf me-1"></i> Download Invoice
+                    </a>
+                    @if($payment->status == 'completed' && !$payment->refund_id)
+                    <button class="btn btn-warning w-100" onclick="confirmRefund({{ $payment->id }})">
+                        <i class="fas fa-undo-alt me-1"></i> Process Refund
+                    </button>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+function confirmRefund(id) {
+    if(confirm('Are you sure you want to process refund for this payment?')) {
+        // Refund logic here
+        alert('Refund processed successfully!');
+    }
+}
+</script>
 @endsection

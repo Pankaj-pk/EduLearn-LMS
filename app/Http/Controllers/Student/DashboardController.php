@@ -1,10 +1,17 @@
 <?php
 namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
-use App\Models\{Enrollment,Certificate,QuizAttempt,AppNotification};
+use App\Models\{Enrollment,Certificate,QuizAttempt,AppNotification,Setting};
 
 class DashboardController extends Controller {
     public function index() {
+
+        $maintenanceMode = Setting::get('maintenance_mode', '0');
+        if ($maintenanceMode == '1') {
+            return view('maintenance');
+        }
+
+
         $user = auth()->user();
         $stats = [
             'enrolled'  => $user->enrollments()->count(),

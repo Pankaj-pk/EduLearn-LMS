@@ -5,11 +5,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') – Instructor | {{ config('app.name') }}</title>
+    
+@php
+    $siteName = \App\Models\Setting::get('site_name', 'EduLearn');
+    $siteTagline = \App\Models\Setting::get('site_tagline', 'Learn Without Limits');
+    $primaryColor = \App\Models\Setting::get('primary_color', '#6C3EF4');
+    $secondaryColor = \App\Models\Setting::get('secondary_color', '#4A1FB8');
+    $favicon = \App\Models\Setting::get('favicon');
+    $logo = \App\Models\Setting::get('logo');
+    $footerText = \App\Models\Setting::get('footer_text', '© 2026 EduLearn. All rights reserved.');
+    $siteEmail = \App\Models\Setting::get('site_email', 'info@edulearn.com');
+    $sitePhone = \App\Models\Setting::get('site_phone', '+91 98765 43210');
+    $siteAddress = \App\Models\Setting::get('site_address', 'New Delhi, India 110001');
+    
+    $facebook = \App\Models\Setting::get('facebook');
+    $twitter = \App\Models\Setting::get('twitter');
+    $instagram = \App\Models\Setting::get('instagram');
+    $linkedin = \App\Models\Setting::get('linkedin');
+    $youtube = \App\Models\Setting::get('youtube');
+    $github = \App\Models\Setting::get('github');
+@endphp
+    
+    <title>@yield('title', 'Dashboard') – Instructor | {{ $siteName }}</title>
+    
+    {{-- 🔥 Favicon --}}
+    @if($favicon)
+        <link rel="icon" href="{{ asset('storage/' . $favicon) }}" type="image/x-icon">
+        <link rel="shortcut icon" href="{{ asset('storage/' . $favicon) }}" type="image/x-icon">
+        <link rel="apple-touch-icon" href="{{ asset('storage/' . $favicon) }}">
+    @else
+        <link rel="icon" href="{{ asset('assets/images/favicon.ico') }}" type="image/x-icon">
+        <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}" type="image/x-icon">
+    @endif
+    
+    <meta name="theme-color" content="{{ $primaryColor }}">
+    
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
-
+  
     <style>
         /* Profile Dropdown Styles */
         .profile-dropdown {
@@ -376,7 +410,11 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{{ asset('assets/js/app.js') }}"></script>
+    <script>window.APP_URL = "{{ url('/') }}";</script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('scripts')
+    @include('partials.call-listener')
+
 
     <script>
         $(document).ready(function() {

@@ -1,4 +1,7 @@
 <?php
+/**
+ * FILE: app/Models/ChatConversation.php
+ */
 
 namespace App\Models;
 
@@ -7,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 class ChatConversation extends Model
 {
     protected $table = 'chat_conversations';
-    
+
     protected $fillable = [
-        'user_id', 'instructor_id', 'admin_id', 'subject', 'status', 'last_message_at'
+        'user_id', 'instructor_id', 'admin_id', 'subject', 'status', 'last_message_at',
     ];
 
     protected $casts = [
@@ -38,7 +41,7 @@ class ChatConversation extends Model
 
     public function lastMessage()
     {
-        return $this->hasOne(ChatMessage::class, 'conversation_id', 'id')->latest();
+        return $this->hasOne(ChatMessage::class, 'conversation_id', 'id')->latestOfMany();
     }
 
     public function unreadMessagesCount()
@@ -47,5 +50,14 @@ class ChatConversation extends Model
             ->where('is_read', false)
             ->where('sender_id', '!=', auth()->id())
             ->count();
+    }
+
+    /**
+     * Group all messages by calendar day, useful for date separators.
+     * Returns: ['2026-06-30' => Collection<ChatMessage>, ...]
+     */
+    public function messagesGroupedByDate()
+    {
+        return $this->messages->groupBy(fn($msg) => $msg->created_at->format('Y-m-d'));
     }
 }

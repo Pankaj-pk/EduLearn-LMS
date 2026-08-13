@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Course, Category, Enrollment, Payment, AppNotification, Review};
+use App\Models\{Course, Category, Enrollment, Payment, AppNotification, Review ,Setting};
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
     public function index(Request $r)
     {
+    $maintenanceMode = Setting::get('maintenance_mode', '0');
+        if ($maintenanceMode == '1') {
+            return view('maintenance');
+        }
+
         $q = Course::published()->with(['instructor', 'category']);
         if ($r->q) $q->where(fn($x) => $x->where('title', 'like', "%{$r->q}%")->orWhere('short_description', 'like', "%{$r->q}%"));
         if ($r->cat) $q->where('category_id', $r->cat);
@@ -31,6 +36,11 @@ class CourseController extends Controller
     }
   public function show($slug)
 {
+
+    $maintenanceMode = Setting::get('maintenance_mode', '0');
+        if ($maintenanceMode == '1') {
+            return view('maintenance');
+        }
     $course = Course::with([
         'reviews' => fn($q) => $q->where('is_approved', true)->with('user'),
         'category', 'instructor', 'sections.lessons'
@@ -64,7 +74,7 @@ class CourseController extends Controller
 
     // 🆕 REVIEW ADD METHOD
     public function addReview(Request $request, $courseId)
-    {
+    { 
         $request->validate([
             'rating' => 'required|integer|min:1|max:5',
             'review_text' => 'required|string|min:5|max:500',

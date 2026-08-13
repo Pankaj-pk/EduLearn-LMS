@@ -4,6 +4,68 @@
 @section('content')
 <div class="page-content">
 
+
+
+@php
+    $maintenanceMode = \App\Models\Setting::get('maintenance_mode', '0');
+    $userRegistration = \App\Models\Setting::get('user_registration', '1');
+    $instructorSignup = \App\Models\Setting::get('instructor_signup', '1');
+@endphp
+
+{{-- Maintenance Warning --}}
+@if($maintenanceMode == '1')
+<div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-left:4px solid #ffc107; background:#fff8e1;">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-tools me-2" style="font-size:20px; color:#ffc107;"></i>
+        <div>
+            <strong>⚠️ Maintenance Mode is Enabled!</strong>
+            <span style="font-size:14px; color:#666;">Your website is currently in maintenance mode. Only admins can access the site.</span>
+        </div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+@endif
+
+{{-- Registration Disabled Warning --}}
+@if($userRegistration == '0')
+<div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-left:4px solid #ffc107; background:#fff8e1;">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-user-plus me-2" style="font-size:20px; color:#ffc107;"></i>
+        <div>
+            <strong>📌 User Registration is Disabled!</strong>
+            <span style="font-size:14px; color:#666;">New users cannot register on the website. Enable it from <a href="{{ route('admin.settings.index') }}" style="color:#6C3EF4; text-decoration:underline;">Settings</a>.</span>
+        </div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+@endif
+
+{{-- Instructor Signup Disabled Warning --}}
+@if($instructorSignup == '0')
+<div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-left:4px solid #ffc107; background:#fff8e1;">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-chalkboard-teacher me-2" style="font-size:20px; color:#ffc107;"></i>
+        <div>
+            <strong>📌 Instructor Signup is Disabled!</strong>
+            <span style="font-size:14px; color:#666;">New instructors cannot register on the website. Enable it from <a href="{{ route('admin.settings.index') }}" style="color:#6C3EF4; text-decoration:underline;">Settings</a>.</span>
+        </div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+@endif
+
+
+
+
+
+
+
+
+
+
+
+
+
   @if($pending_courses > 0)
   <div class="alert alert-warning alert-auto" style="margin-bottom:20px">
     <i class="fas fa-clock"></i>

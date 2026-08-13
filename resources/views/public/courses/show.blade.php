@@ -281,9 +281,11 @@
   <div style="background:#fff;border-radius:var(--radius-xl);padding:32px;width:100%;max-width:440px;margin:20px">
     <h4 style="margin-bottom:4px">Complete Purchase</h4>
     <p style="color:var(--gray);font-size:13px;margin-bottom:20px">{{ $course->title }}</p>
-    <div style="font-size:1.8rem;font-weight:900;color:var(--primary);margin-bottom:20px">₹{{ number_format($course->effective_price,0) }}</div>
+    <div style="font-size:1.8rem;font-weight:900;color:var(--primary);margin-bottom:20px">
+      ₹<span id="modalPrice">{{ number_format($course->effective_price,0) }}</span>
+    </div>
     
-    {{-- Coupon Input in Modal --}}
+    {{-- Coupon Input --}}
     <div class="mb-3">
       <label class="form-label" style="font-size:13px">Have a coupon?</label>
       <div class="input-group">
@@ -295,14 +297,19 @@
       <div id="modalCouponMessage" class="mt-1 small"></div>
     </div>
 
-    <form id="buyCourseForm">
+    <form id="buyCourseForm" method="POST" action="{{ route('student.payment.checkout') }}">
+      @csrf
       <input type="hidden" name="course_id" value="{{ $course->id }}">
+      <input type="hidden" name="coupon_code" id="hiddenCouponCode" value="">
+      
       <div style="background:var(--gray-6);padding:16px;border-radius:var(--radius-sm);margin-bottom:16px;font-size:13px;color:var(--gray)">
-        <i class="fas fa-info-circle me-1"></i> Demo purchase — no real payment processed.
+        <i class="fas fa-lock me-1"></i> Secure payment via Stripe
       </div>
-      <button type="submit" class="btn btn-primary btn-block btn-lg mb-2">
-        <i class="fas fa-lock"></i> Complete Purchase
+      
+      <button type="submit" class="btn btn-primary btn-block btn-lg mb-2" id="payNowBtn">
+        <i class="fas fa-lock"></i> Pay ₹<span id="payAmount">{{ number_format($course->effective_price,0) }}</span>
       </button>
+      
       <button type="button" onclick="closeBuyModal()" class="btn btn-light btn-block">Cancel</button>
     </form>
   </div>
@@ -320,80 +327,57 @@ function closeBuyModal() {
 document.getElementById('modalApplyCoupon')?.addEventListener('click', function() {
   const code = document.getElementById('modalCouponCode').value.trim();
   const msgDiv = document.getElementById('modalCouponMessage');
+  const priceSpan = document.getElementById('modalPrice');
+  const payAmountSpan = document.getElementById('payAmount');
+  
   if (!code) {
     msgDiv.innerHTML = '<span class="text-danger">Please enter a coupon code</span>';
     return;
   }
   
-  // AJAX coupon apply logic
   fetch('{{ route("coupon.apply") }}', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-CSRF-TOKEN': '{{ csrf_token() }}'
     },
-    body: JSON.stringify({ code: code, applies_to: 'course', item_id: {{ $course->id }} })
+    body: JSON.stringify({ 
+      code: code, 
+      applies_to: 'course', 
+      item_id: {{ $course->id }},
+      amount: {{ $course->effective_price }}
+    })
   })
   .then(response => response.json())
   .then(data => {
     if (data.success) {
       msgDiv.innerHTML = '<span class="text-success">' + data.message + '</span>';
-      // Update price dynamically
-      const priceElement = document.querySelector('#buyModal .price-amount');
-      if (priceElement && data.discounted_price) {
-        priceElement.textContent = '₹' + data.discounted_price;
+      const discount = data.discount_value || 0;
+      const discountType = data.discount_type || 'percentage';
+      let finalPrice = {{ $course->effective_price }};
+      if (discountType === 'percentage') {
+        finalPrice = finalPrice * (1 - discount / 100);
+      } else {
+        finalPrice = finalPrice - discount;
       }
+      finalPrice = Math.max(0, Math.round(finalPrice));
+      priceSpan.textContent = finalPrice.toLocaleString('en-IN');
+      payAmountSpan.textContent = finalPrice.toLocaleString('en-IN');
+      document.getElementById('hiddenCouponCode').value = code;
     } else {
       msgDiv.innerHTML = '<span class="text-danger">' + data.message + '</span>';
     }
   })
   .catch(error => {
-    msgDiv.innerHTML = '<span class="text-danger">Failed to apply coupon. Please try again.</span>';
+    msgDiv.innerHTML = '<span class="text-danger">Failed to apply coupon.</span>';
   });
 });
 
-// Buy Course Form Submit
-document.getElementById('buyCourseForm')?.addEventListener('submit', function(e) {
-  e.preventDefault();
-  const form = this;
-  const submitBtn = form.querySelector('button[type="submit"]');
-  const originalText = submitBtn.innerHTML;
-  
-  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
-  submitBtn.disabled = true;
-  
-  const formData = new FormData(form);
-  const couponCode = document.getElementById('modalCouponCode')?.value || '';
-  if (couponCode) {
-    formData.append('coupon_code', couponCode);
+// Close modal on outside click
+document.getElementById('buyModal')?.addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeBuyModal();
   }
-  
-  fetch('{{ route("student.payment.course") }}', {
-    method: 'POST',
-    headers: {
-      'X-CSRF-TOKEN': '{{ csrf_token() }}'
-    },
-    body: formData
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      if (data.redirect) {
-        window.location.href = data.redirect;
-      } else {
-        location.reload();
-      }
-    } else {
-      alert(data.message || 'Purchase failed. Please try again.');
-      submitBtn.innerHTML = originalText;
-      submitBtn.disabled = false;
-    }
-  })
-  .catch(error => {
-    alert('Something went wrong. Please try again.');
-    submitBtn.innerHTML = originalText;
-    submitBtn.disabled = false;
-  });
 });
 </script>
 @endauth
@@ -459,13 +443,6 @@ document.getElementById('buyCourseForm')?.addEventListener('submit', function(e)
         highlightStars(rating);
       });
     });
-  });
-
-  // Close modal on outside click
-  document.getElementById('buyModal')?.addEventListener('click', function(e) {
-    if (e.target === this) {
-      closeBuyModal();
-    }
   });
 </script>
 

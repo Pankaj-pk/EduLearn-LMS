@@ -1,19 +1,22 @@
 @extends('layouts.student')
 @section('title', 'Payment History')
-@section('content')
 
+@section('content')
 <div class="page-content">
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <div>
-            <h4 style="margin:0">Payment History</h4>
-            <p style="color:var(--gray);margin:0">Manage your invoices and payment records</p>
+            <h4 style="margin:0; font-weight:800;">Payment History</h4>
+            <p style="color:var(--gray);margin:0;">Manage your invoices and payment records</p>
         </div>
+        <a href="{{ route('student.subscription.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> Back to Subscription
+        </a>
     </div>
 
     <!-- Stats Cards -->
     <div class="row g-4 mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card border-0 shadow-sm" style="border-radius:16px">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
@@ -28,7 +31,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card border-0 shadow-sm" style="border-radius:16px">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
@@ -43,16 +46,31 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card border-0 shadow-sm" style="border-radius:16px">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <span style="color:var(--gray);font-size:13px">Successful Payments</span>
-                            <h3 class="mb-0">{{ $completedPayments }}</h3>
+                            <span style="color:var(--gray);font-size:13px">Successful</span>
+                            <h3 class="mb-0 text-success">{{ $completedPayments }}</h3>
                         </div>
                         <div style="width:48px;height:48px;background:#E3F2FD;border-radius:12px;display:flex;align-items:center;justify-content:center">
                             <i class="fas fa-check-circle" style="color:#2196F3;font-size:20px"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm" style="border-radius:16px">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span style="color:var(--gray);font-size:13px">Refunded</span>
+                            <h3 class="mb-0 text-warning">{{ $refundedPayments ?? 0 }}</h3>
+                        </div>
+                        <div style="width:48px;height:48px;background:#FFF3E0;border-radius:12px;display:flex;align-items:center;justify-content:center">
+                            <i class="fas fa-undo-alt" style="color:#FF9800;font-size:20px"></i>
                         </div>
                     </div>
                 </div>
@@ -92,7 +110,7 @@
                 </div>
                 <div class="col-md-3 d-flex align-items-end gap-2">
                     <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-filter me-1"></i> Apply Filters
+                        <i class="fas fa-filter me-1"></i> Apply
                     </button>
                     <a href="{{ route('student.invoices.index') }}" class="btn btn-light w-100">
                         <i class="fas fa-undo-alt me-1"></i> Reset
@@ -150,6 +168,9 @@
                             </td>
                             <td>
                                 <strong>₹{{ number_format($payment->amount, 2) }}</strong>
+                                @if($payment->refund_amount)
+                                    <br><small class="text-danger">Refund: ₹{{ number_format($payment->refund_amount, 2) }}</small>
+                                @endif
                             </td>
                             <td>
                                 <span style="font-size:13px">{{ $payment->created_at->format('d M Y, h:i A') }}</span>
@@ -166,8 +187,19 @@
                                 @endif
                             </td>
                             <td class="text-end pe-4">
-                                <button class="btn btn-sm btn-outline-primary view-invoice" data-id="{{ $payment->id }}" data-invoice="{{ $payment->invoice_no }}" data-amount="{{ $payment->amount }}" data-status="{{ $payment->status }}" data-type="{{ $payment->type }}" data-date="{{ $payment->created_at }}" data-transaction="{{ $payment->gateway_payment_id }}" data-item="{{ $payment->type == 'subscription' ? (\App\Models\SubscriptionPlan::find($payment->item_id)->name ?? 'Subscription') : (\App\Models\Course::find($payment->item_id)->title ?? 'Course') }}">
-                                    <i class="fas fa-eye me-1"></i> View Invoice
+                                <a href="{{ route('student.invoices.pdf', $payment->id) }}" class="btn btn-sm btn-primary" title="Download PDF">
+                                    <i class="fas fa-file-pdf"></i>
+                                </a>
+                                <button class="btn btn-sm btn-outline-primary view-invoice" 
+                                    data-id="{{ $payment->id }}"
+                                    data-invoice="{{ $payment->invoice_no }}" 
+                                    data-amount="{{ $payment->amount }}" 
+                                    data-status="{{ $payment->status }}" 
+                                    data-type="{{ $payment->type }}" 
+                                    data-date="{{ $payment->created_at }}" 
+                                    data-transaction="{{ $payment->gateway_payment_id }}" 
+                                    data-item="{{ $payment->type == 'subscription' ? (\App\Models\SubscriptionPlan::find($payment->item_id)->name ?? 'Subscription') : (\App\Models\Course::find($payment->item_id)->title ?? 'Course') }}">
+                                    <i class="fas fa-eye"></i>
                                 </button>
                             </td>
                         </tr>
@@ -215,7 +247,7 @@
             <div class="modal-footer" style="border-top:1px solid #eee; padding:15px 30px;">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary" id="saveAsPDFBtn">
-                    <i class="fas fa-download me-1"></i> Save as PDF
+                    <i class="fas fa-download me-1"></i> Download PDF
                 </button>
             </div>
         </div>
@@ -269,6 +301,7 @@ $(document).ready(function() {
         var itemName = $btn.data('item');
         
         var dateFormatted = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        var timeFormatted = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
         
         var statusBadge = '';
         if (status == 'completed') {
@@ -277,7 +310,7 @@ $(document).ready(function() {
             statusBadge = '<span class="badge bg-warning">Pending</span>';
         } else if (status == 'failed') {
             statusBadge = '<span class="badge bg-danger">Failed</span>';
-        } else {
+        } else if (status == 'refunded') {
             statusBadge = '<span class="badge bg-secondary">Refunded</span>';
         }
         
@@ -290,63 +323,84 @@ $(document).ready(function() {
         
         currentInvoiceHTML = `
             <div class="invoice-paper" id="invoiceToPrint" style="font-family:'Segoe UI', Arial, sans-serif;">
-                <div style="text-align:center; margin-bottom:25px;">
-                    <div style="width:60px;height:60px;background:linear-gradient(135deg, #6C3EF4, #5328D4);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
-                        <i class="fas fa-file-invoice" style="font-size:28px; color:#fff;"></i>
-                    </div>
-                    <h3 style="margin:0; font-weight:800; color:#333;">INVOICE</h3>
-                    <p style="color:#666; margin-top:5px;"><strong>#${invoiceNo}</strong></p>
-                </div>
-                
-                <div style="display:flex; justify-content:space-between; margin-bottom:25px; padding:15px; background:#F8FAFC; border-radius:12px;">
+                <!-- Header -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:25px; padding-bottom:20px; border-bottom:2px solid #f0f0f0;">
                     <div>
-                        <p style="font-size:12px; color:#999; margin:0;">Invoice Date</p>
-                        <p style="font-weight:600; margin:0;">${dateFormatted}</p>
+                        <h2 style="margin:0; font-weight:900; color:#1a1a2e;">EduLearn</h2>
+                        <p style="margin:0; color:#666; font-size:13px;">Online Learning Platform</p>
+                        <p style="margin:0; color:#999; font-size:12px;">New Delhi, India</p>
                     </div>
-                    <div>
-                        <p style="font-size:12px; color:#999; margin:0;">Payment Method</p>
-                        <p style="font-weight:600; margin:0;">Stripe (Card)</p>
-                    </div>
-                    <div>
-                        <p style="font-size:12px; color:#999; margin:0;">Transaction ID</p>
-                        <p style="font-weight:600; margin:0; font-size:12px;">${transactionId || 'N/A'}</p>
+                    <div style="text-align:right;">
+                        <h3 style="margin:0; font-weight:800; color:#6C3EF4;">INVOICE</h3>
+                        <p style="margin:0; font-weight:600; font-size:16px;">#${invoiceNo}</p>
                     </div>
                 </div>
                 
+                <!-- Bill To -->
                 <div style="margin-bottom:25px;">
-                    <div style="display:flex; gap:10px; align-items:center; margin-bottom:15px;">
-                        <span class="badge" style="background:${typeBg}; color:${typeColor}; padding:6px 12px;">
-                            <i class="fas ${typeIcon} me-1"></i> ${typeText}
-                        </span>
-                        ${statusBadge}
-                    </div>
-                    <table style="width:100%; border-collapse:collapse;">
-                        <thead>
-                            <tr style="background:#F8FAFC;">
-                                <th style="padding:12px; text-align:left; border-bottom:1px solid #eee;">Description</th>
-                                <th style="padding:12px; text-align:center; border-bottom:1px solid #eee;">Qty</th>
-                                <th style="padding:12px; text-align:right; border-bottom:1px solid #eee;">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr style="border-bottom:1px solid #eee;">
-                                <td style="padding:12px;">${itemName}</td>
-                                <td style="padding:12px; text-align:center;">1</td>
-                                <td style="padding:12px; text-align:right;">₹${amount}</td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr style="background:#F8FAFC; font-weight:bold;">
-                                <td colspan="2" style="padding:12px; text-align:right; border-top:1px solid #eee;">Total:</td>
-                                <td style="padding:12px; text-align:right; border-top:1px solid #eee;">₹${amount}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
+                    <p style="font-size:12px; color:#999; margin:0;">Bill To:</p>
+                    <p style="font-weight:600; margin:0;">{{ auth()->user()->name }}</p>
+                    <p style="margin:0; color:#666; font-size:13px;">{{ auth()->user()->email }}</p>
                 </div>
                 
+                <!-- Invoice Details -->
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:15px; margin-bottom:25px; padding:15px; background:#F8FAFC; border-radius:12px;">
+                    <div>
+                        <p style="font-size:11px; color:#999; margin:0;">Invoice Date</p>
+                        <p style="font-weight:600; margin:0; font-size:13px;">${dateFormatted}</p>
+                    </div>
+                    <div>
+                        <p style="font-size:11px; color:#999; margin:0;">Payment Method</p>
+                        <p style="font-weight:600; margin:0; font-size:13px;">Stripe (Card)</p>
+                    </div>
+                    <div>
+                        <p style="font-size:11px; color:#999; margin:0;">Transaction ID</p>
+                        <p style="font-weight:600; margin:0; font-size:11px; word-break:break-all;">${transactionId || 'N/A'}</p>
+                    </div>
+                    <div>
+                        <p style="font-size:11px; color:#999; margin:0;">Status</p>
+                        <div style="margin-top:4px;">${statusBadge}</div>
+                    </div>
+                </div>
+                
+                <!-- Type Badge -->
+                <div style="margin-bottom:20px;">
+                    <span class="badge" style="background:${typeBg}; color:${typeColor}; padding:6px 14px; font-size:12px;">
+                        <i class="fas ${typeIcon} me-1"></i> ${typeText}
+                    </span>
+                </div>
+                
+                <!-- Items Table -->
+                <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                    <thead>
+                        <tr style="background:#F8FAFC;">
+                            <th style="padding:12px; text-align:left; border-bottom:1px solid #eee; font-size:12px; text-transform:uppercase; color:#666;">Description</th>
+                            <th style="padding:12px; text-align:center; border-bottom:1px solid #eee; font-size:12px; text-transform:uppercase; color:#666;">Period</th>
+                            <th style="padding:12px; text-align:center; border-bottom:1px solid #eee; font-size:12px; text-transform:uppercase; color:#666;">Qty</th>
+                            <th style="padding:12px; text-align:right; border-bottom:1px solid #eee; font-size:12px; text-transform:uppercase; color:#666;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid #eee;">
+                            <td style="padding:12px; font-weight:500;">${itemName}</td>
+                            <td style="padding:12px; text-align:center; color:#666;">${type == 'subscription' ? 'Monthly' : 'One-time'}</td>
+                            <td style="padding:12px; text-align:center;">1</td>
+                            <td style="padding:12px; text-align:right; font-weight:600;">₹${amount}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:#F8FAFC; font-weight:bold;">
+                            <td colspan="3" style="padding:12px; text-align:right; border-top:2px solid #6C3EF4;">Total:</td>
+                            <td style="padding:12px; text-align:right; border-top:2px solid #6C3EF4; font-size:18px; color:#6C3EF4;">₹${amount}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                
+                <!-- Footer -->
                 <div style="text-align:center; padding-top:20px; border-top:1px solid #eee; font-size:12px; color:#999;">
-                    <p>Thank you for choosing <strong>EduLearn</strong>!</p>
-                    <p>For any queries, contact support@edulearn.com</p>
+                    <p style="margin:0;">Thank you for choosing <strong>EduLearn</strong>!</p>
+                    <p style="margin:0; font-size:11px;">For any queries, contact support@edulearn.com</p>
+                    <p style="margin:0; font-size:10px; margin-top:5px;">© {{ date('Y') }} EduLearn. All rights reserved.</p>
                 </div>
             </div>
         `;
@@ -358,7 +412,6 @@ $(document).ready(function() {
     // Save as PDF using browser print
     $('#saveAsPDFBtn').click(function() {
         var printContents = document.getElementById('invoiceToPrint').innerHTML;
-        var originalTitle = document.title;
         
         var printWindow = window.open('', '_blank');
         printWindow.document.write(`
@@ -399,6 +452,21 @@ $(document).ready(function() {
                         .bg-danger { background: #F44336; color: #fff; }
                         .bg-secondary { background: #9E9E9E; color: #fff; }
                         .badge i { margin-right: 4px; }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        th, td {
+                            padding: 12px;
+                            text-align: left;
+                        }
+                        th {
+                            background: #F8FAFC;
+                            border-bottom: 1px solid #eee;
+                        }
+                        td {
+                            border-bottom: 1px solid #eee;
+                        }
                     </style>
                 </head>
                 <body>
@@ -416,8 +484,7 @@ $(document).ready(function() {
             </html>
         `);
         printWindow.document.close();
-
-         $('#invoiceModal').modal('hide');
+        $('#invoiceModal').modal('hide');
     });
 });
 </script>

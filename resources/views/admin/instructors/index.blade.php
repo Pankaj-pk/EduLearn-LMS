@@ -43,14 +43,16 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th style="width:50px">S/N</th>
+            <th style="width:50px">#</th>
             <th>Instructor</th>
             <th>Email</th>
+            <th>Phone</th>
             <th>Courses</th>
+            <th>Students</th>
             <th>Joined</th>
             <th>Status</th>
             <th>Approval</th>
-            <th class="text-end" style="width:100px">Action</th>
+            <th class="text-end" style="width:150px">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -61,12 +63,24 @@
             </td>
             <td>
               <div class="d-flex align-items-center gap-2">
-                <img src="{{ $i->avatar_url }}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover" alt="">
+                <!-- Initial Avatar (No image) -->
+                <div style="width:32px;height:32px;border-radius:50%;background:#6C3EF4;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0;">
+                  {{ strtoupper(substr($i->name, 0, 1)) }}
+                </div>
                 <span class="fw-bold">{{ $i->name }}</span>
               </div>
             </td>
             <td>{{ $i->email }}</td>
+            <td>{{ $i->phone ?? 'N/A' }}</td>
             <td><span class="badge bg-info">{{ $i->courses_count ?? 0 }}</span></td>
+            <td>
+              @php
+                $studentCount = \App\Models\Enrollment::whereHas('course', function($q) use ($i) {
+                  $q->where('user_id', $i->id);
+                })->distinct('user_id')->count();
+              @endphp
+              <span class="badge bg-success">{{ $studentCount }}</span>
+            </td>
             <td class="small">{{ $i->created_at->format('d M Y') }}</td>
             <td>
               @if($i->is_active)
@@ -84,19 +98,34 @@
             </td>
             <td class="text-end">
               <div class="d-flex gap-1 justify-content-end">
+                
+                <!-- View Button -->
+                <a href="{{ route('admin.instructors.show', $i->id) }}" 
+                   class="btn btn-sm btn-outline-primary" title="View Profile">
+                  <i class="fas fa-eye"></i>
+                </a>
+                
                 @if(!$i->is_approved)
-                  <a href="{{ route('admin.instructors.approve', $i->id) }}" class="btn btn-sm btn-success" 
-                     onclick="return confirm('Approve this instructor?')" title="Approve">
+                  <a href="{{ route('admin.instructors.approve', $i->id) }}" 
+                     class="btn btn-sm btn-success" 
+                     onclick="return confirm('Approve this instructor?')" 
+                     title="Approve">
                     <i class="fas fa-check"></i>
                   </a>
                 @endif
-                <a href="{{ route('admin.users.toggle', $i->id) }}" class="btn btn-sm btn-outline-warning" title="{{ $i->is_active ? 'Block' : 'Activate' }}">
+                
+                <a href="{{ route('admin.users.toggle', $i->id) }}" 
+                   class="btn btn-sm btn-outline-warning" 
+                   title="{{ $i->is_active ? 'Block' : 'Activate' }}">
                   <i class="fas fa-{{ $i->is_active ? 'ban' : 'check' }}"></i>
                 </a>
+                
                 <form action="{{ route('admin.users.destroy', $i->id) }}" method="POST" style="display:inline">
                   @csrf
                   @method('DELETE')
-                  <button class="btn btn-sm btn-outline-danger btn-confirm-delete" title="Delete" data-msg="Delete this instructor?">
+                  <button class="btn btn-sm btn-outline-danger btn-confirm-delete" 
+                          title="Delete" 
+                          data-msg="Delete this instructor?">
                     <i class="fas fa-trash"></i>
                   </button>
                 </form>
@@ -105,7 +134,7 @@
           </tr>
           @empty
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted">
+            <td colspan="10" class="text-center py-5 text-muted">
               <i class="fas fa-chalkboard-user fa-3x opacity-25 mb-3"></i>
               <h6>No instructors found</h6>
               <p class="small mb-0">Try changing your search criteria</p>
@@ -156,6 +185,11 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
             <input type="email" name="email" class="form-control" placeholder="Enter email address" required>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phone Number</label>
+            <input type="text" name="phone" class="form-control" placeholder="Enter phone number">
           </div>
           
           <div class="mb-3">

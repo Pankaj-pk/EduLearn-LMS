@@ -23,13 +23,14 @@ class CategoryController extends Controller
         Category::create(['name' => $r->name, 'slug' => Str::slug($r->name), 'icon' => $r->icon ?? 'fas fa-book', 'description' => $r->description, 'is_active' => true]);
         return back()->with('success', 'Category created.');
     }
-public function edit($id) {
-    $category = Category::findOrFail($id);
-    $categories = Category::withCount(['courses'=>fn($q)=>$q->where('status','published')])
-        ->orderBy('name')
-        ->paginate(5);
-    return view('admin.categories.index', compact('category', 'categories'));
-}
+    public function edit($id)
+    {
+        $category = Category::findOrFail($id);
+        $categories = Category::withCount(['courses' => fn($q) => $q->where('status', 'published')])
+            ->orderBy('name')
+            ->paginate(5);
+        return view('admin.categories.index', compact('category', 'categories'));
+    }
     public function update(Request $r, $id)
     {
         $r->validate(['name' => 'required|string|max:100']);

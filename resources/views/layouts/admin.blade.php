@@ -5,10 +5,46 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') – Admin | {{ config('app.name') }}</title>
+    
+@php
+    $siteName = \App\Models\Setting::get('site_name', 'EduLearn');
+    $siteTagline = \App\Models\Setting::get('site_tagline', 'Learn Without Limits');
+    $primaryColor = \App\Models\Setting::get('primary_color', '#6C3EF4');
+    $secondaryColor = \App\Models\Setting::get('secondary_color', '#4A1FB8');
+    $favicon = \App\Models\Setting::get('favicon');
+    $logo = \App\Models\Setting::get('logo');
+    $footerText = \App\Models\Setting::get('footer_text', '© 2026 EduLearn. All rights reserved.');
+    $siteEmail = \App\Models\Setting::get('site_email', 'info@edulearn.com');
+    $sitePhone = \App\Models\Setting::get('site_phone', '+91 98765 43210');
+    $siteAddress = \App\Models\Setting::get('site_address', 'New Delhi, India 110001');
+    
+    $facebook = \App\Models\Setting::get('facebook');
+    $twitter = \App\Models\Setting::get('twitter');
+    $instagram = \App\Models\Setting::get('instagram');
+    $linkedin = \App\Models\Setting::get('linkedin');
+    $youtube = \App\Models\Setting::get('youtube');
+    $github = \App\Models\Setting::get('github');
+@endphp
+    
+    <title>@yield('title', 'Dashboard') – Admin | {{ $siteName }}</title>
+    
+    {{-- 🔥 Favicon --}}
+    @if($favicon)
+        <link rel="icon" href="{{ asset('storage/' . $favicon) }}" type="image/x-icon">
+        <link rel="shortcut icon" href="{{ asset('storage/' . $favicon) }}" type="image/x-icon">
+        <link rel="apple-touch-icon" href="{{ asset('storage/' . $favicon) }}">
+    @else
+        <link rel="icon" href="{{ asset('assets/images/favicon.ico') }}" type="image/x-icon">
+        <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}" type="image/x-icon">
+    @endif
+    
+    <meta name="theme-color" content="{{ $primaryColor }}">
+    
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    
 
     <style>
         /* Profile Dropdown Styles */
@@ -222,6 +258,20 @@
                     class="{{ request()->routeIs('admin.plans.*') ? 'active' : '' }}">
                     <i class="fas fa-layer-group"></i> Plans
                 </a>
+
+                {{-- Withdrawals --}}
+                <a href="{{ route('admin.withdrawals.index') }}"
+                    class="{{ request()->routeIs('admin.withdrawals.*') ? 'active' : '' }}">
+                    <i class="fas fa-hand-holding-usd"></i> Commission Payouts
+                    @php
+                        $pendingWithdrawalCount = \App\Models\Withdrawal::where('status', 'pending')->count();
+                    @endphp
+                    @if($pendingWithdrawalCount > 0)
+                        <span style="background:#dc3545; color:#fff; border-radius:50%; padding:1px 8px; font-size:10px; margin-left:auto;">
+                            {{ $pendingWithdrawalCount }}
+                        </span>
+                    @endif
+                </a>
                 <div class="nav-section-label">Marketing</div>
                 <a href="{{ route('admin.coupons.index') }}" class="{{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
                     <i class="fas fa-ticket-alt"></i> Coupons
@@ -281,20 +331,20 @@
                     <span class="page-title">@yield('title', 'Dashboard')</span>
                 </div>
                 <div class="topbar-right">
-                    {{-- Notifications --}}
+                    
+                    {{-- ✅ NOTIFICATIONS (Working) --}}
                     <div style="position:relative">
                         <button class="topbar-icon-btn" id="notifBtn">
                             <i class="fas fa-bell"></i>
-                            @if ($notifCount > 0)
+                            @if (($notifCount ?? 0) > 0)
                                 <span class="notif-badge">{{ $notifCount }}</span>
                             @endif
                         </button>
                         <div class="dropdown-menu-custom" id="notifDropdown">
                             <div class="notif-head d-flex justify-content-between align-items-center">
                                 <span>Notifications</span>
-                                @if ($notifCount > 0)
-                                    <form action="{{ route('admin.notifications.readAll') }}" method="POST"
-                                        style="margin:0">
+                                @if (($notifCount ?? 0) > 0)
+                                    <form action="{{ route('admin.notifications.readAll') }}" method="POST" style="margin:0">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-link text-primary p-0"
                                             style="font-size:12px; text-decoration:none;">Mark all read</button>
@@ -332,11 +382,20 @@
                                 .then(response => response.json())
                                 .then(data => {
                                     const badge = document.getElementById('chatUnreadBadge');
+                                    const badgeSmall = document.getElementById('chatUnreadBadgeSmall');
                                     if (data.unread_count > 0) {
-                                        badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
-                                        badge.style.display = 'block';
+                                        const displayText = data.unread_count > 9 ? '9+' : data.unread_count;
+                                        if (badge) {
+                                            badge.textContent = displayText;
+                                            badge.style.display = 'block';
+                                        }
+                                        if (badgeSmall) {
+                                            badgeSmall.textContent = '🔴 ' + displayText;
+                                            badgeSmall.style.color = '#dc3545';
+                                        }
                                     } else {
-                                        badge.style.display = 'none';
+                                        if (badge) badge.style.display = 'none';
+                                        if (badgeSmall) badgeSmall.textContent = '';
                                     }
                                 });
                         }
@@ -446,7 +505,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{{ asset('assets/js/app.js') }}"></script>
-    
+    <script>window.APP_URL = "{{ url('/') }}";</script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('scripts')
+
+    {{-- ✅ AJAX for single notification read --}}
     <script>
         $(document).ready(function() {
             // Mark single notification as read when clicked (AJAX)
@@ -477,8 +540,6 @@
             });
         });
     </script>
-    
-    @stack('scripts')
 </body>
 
 </html>
